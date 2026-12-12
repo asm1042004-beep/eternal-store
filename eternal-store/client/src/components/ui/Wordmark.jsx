@@ -1,11 +1,14 @@
 // Custom "Eternal" wordmark: Latin lettering, hairline rule with a small diamond (echoes the price sheets).
-export default function Wordmark({ className = '', height }) {
+// Plain HTML rather than SVG text so the brand never gets clipped at small sizes.
+export default function Wordmark({ className = '' }) {
   return (
-    <svg dir="ltr" viewBox="0 0 132 38" height={height} role="img" aria-label="Eternal" className={`w-auto ${className}`}>
-      <text x="0" y="24" fontFamily="Cairo, sans-serif" fontSize="29" fontWeight="700" letterSpacing="1.5" fill="currentColor">Eternal</text>
-      <line x1="1" y1="32" x2="62" y2="32" stroke="#A8863A" strokeWidth="1" />
-      <rect x="66" y="29.5" width="5" height="5" transform="rotate(45 68.5 32)" fill="#A8863A" />
-      <line x1="75" y1="32" x2="131" y2="32" stroke="#A8863A" strokeWidth="1" />
-    </svg>
+    <span dir="ltr" role="img" aria-label="Eternal" className={`inline-flex flex-col items-stretch leading-none ${className}`}>
+      <span className="font-sans font-bold leading-none tracking-[0.06em]">Eternal</span>
+      <span className="mt-1 flex w-full items-center" aria-hidden="true">
+        <span className="h-px flex-1 bg-gold" />
+        <span className="mx-1.5 h-[5px] w-[5px] rotate-45 bg-gold" />
+        <span className="h-px flex-1 bg-gold" />
+      </span>
+    </span>
   );
 }

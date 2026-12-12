@@ -25,7 +25,7 @@ export default function Header() {
     <header className="sticky top-0 z-20 border-b border-gold/70 bg-cream">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 md:gap-4 md:py-3">
         <Link to="/" aria-label="Eternal" className="min-w-0 shrink text-olive-deep">
-          <Wordmark className="h-6 sm:h-[30px] md:h-[34px]" />
+          <Wordmark className="text-lg sm:text-xl md:text-2xl" />
         </Link>
         <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
           {links.map(([to, key, end]) => (
