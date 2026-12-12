@@ -20,7 +20,7 @@ export default function AddToCartButton({ product, optionId, compact = false }) 
       <button
         type="button"
         disabled={out}
-        onClick={() => { add({ productId: product._id, optionId: option._id, size: option.size || '', price: option.priceEGP }); setDone(true); }}
+        onClick={() => { add({ productId: product._id, optionId: option._id, size: option.size || '', label: option.label || '', price: option.priceEGP }); setDone(true); }}
         className={`btn-primary w-full disabled:cursor-not-allowed disabled:border-ink/40 disabled:bg-transparent disabled:text-ink/70 ${compact ? 'py-2 text-sm' : ''}`}
       >
         {out ? t('cart.outOfStock') : done ? (<><CheckIcon width={18} height={18} /> {t('cart.added')}</>) : (<><CartIcon width={18} height={18} /> {t('cart.add')}</>)}

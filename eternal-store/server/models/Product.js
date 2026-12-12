@@ -5,8 +5,16 @@ const bilingual = (max, extra = {}) => ({ type: String, trim: true, maxlength: m
 // One entry per size (oils: 30ml / 60ml) or a single entry for single-price items.
 const optionSchema = new mongoose.Schema(
   {
+    // Optional variant label ("عود", "جوز الهند") when the product is one item with several choices.
+    label: { type: String, trim: true, maxlength: 40, default: '' },
     size: { type: String, trim: true, maxlength: 20, default: '' }, // "30ml", "125ml", or '' if unknown
     priceEGP: { type: Number, required: true, min: 1, max: 100000 },
+    image: { type: String, trim: true, maxlength: 300, default: '' }, // optional per-variant photo
+    // Optional per-variant copy: when set, the product page shows it instead of the product's own.
+    descriptionAr: { type: String, trim: true, maxlength: 1200, default: '' },
+    descriptionEn: { type: String, trim: true, maxlength: 1200, default: '' },
+    benefitsAr: { type: [{ type: String, trim: true, maxlength: 160 }], default: [] },
+    benefitsEn: { type: [{ type: String, trim: true, maxlength: 160 }], default: [] },
   },
   { _id: true }
 );

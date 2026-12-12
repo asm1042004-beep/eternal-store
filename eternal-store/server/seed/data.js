@@ -1,111 +1,168 @@
-// Catalog transcribed from the Eternal price sheets. Descriptions are draft cosmetic copy
-// (no medical claims); ingredient lists only name what the sheets name. Edit all of it in Admin.
+// The final catalog Ahmed approved. Everything here is editable afterwards from the admin dashboard;
+// this file only seeds an empty database (or replaces it with `npm run seed -- --reset`).
+// Copy rules: no medical claims, no invented ingredients, sizes and prices exactly as he gave them.
 
 const categories = [
   { slug: 'natural-oils', nameAr: 'الزيوت الطبيعية', nameEn: 'Natural Oils', order: 1,
-    descriptionAr: 'زيوت عطارية للشعر والبشرة والجسم، بأحجام 30 و60 مل.', descriptionEn: 'Traditional attar oils for hair, skin and body, in 30 and 60 ml.' },
+    descriptionAr: 'زيوت طبيعية للشعر والبشرة.', descriptionEn: 'Natural oils for hair and skin.' },
   { slug: 'skin-care', nameAr: 'العناية بالبشرة', nameEn: 'Skin Care', order: 2,
-    descriptionAr: 'كريمات بحليب الإبل بخمس روائح.', descriptionEn: 'Camel milk creams in five scents.' },
+    descriptionAr: 'كريم حليب الإبل بخمس روائح.', descriptionEn: 'Camel milk cream in five scents.' },
   { slug: 'hair-care', nameAr: 'العناية بالشعر', nameEn: 'Hair Care', order: 3,
     descriptionAr: 'تركيبات AMRITA للشعر.', descriptionEn: 'AMRITA hair blends.' },
   { slug: 'body-care', nameAr: 'العناية بالجسم', nameEn: 'Body Care', order: 4,
-    descriptionAr: 'مقشرات للجسم.', descriptionEn: 'Body scrubs.' },
+    descriptionAr: 'مقشرات الجسم الطبيعية.', descriptionEn: 'Natural body scrubs.' },
 ];
 
-const PATCH_AR = ' جرّب كمية صغيرة على جزء محدود من الجلد أولًا.';
-const PATCH_EN = ' Try a small amount on a patch of skin first.';
-const USE_STD = {
-  ar: 'ضع بضع قطرات على الشعر أو البشرة ودلّكها بلطف.' + PATCH_AR,
-  en: 'Apply a few drops to hair or skin and massage gently.' + PATCH_EN,
-};
-const USE_DILUTE = {
-  ar: 'يُخفَّف بزيت أساسي مثل اللوز أو جوز الهند قبل الاستخدام، ولا يوضع نقيًا على الجلد.' + PATCH_AR,
-  en: 'Dilute with a base oil such as almond or coconut before use; do not apply neat to skin.' + PATCH_EN,
-};
-
-// [slug, nameAr, nameEn, ingAr, ingEn, descAr, descEn, benefitAr, benefitEn, use, [[size, price]...], flags]
-const oils = [
-  ['argan-oil', 'زيت الأرجان', 'Argan Oil', 'أرجان', 'Argan', 'زيت الأرجان للعناية اليومية بالشعر والبشرة، قوامه خفيف وسهل الامتصاص.', 'Argan oil for everyday hair and skin care, light in texture and easy to absorb.', 'ترطيب وملمس ناعم', 'Moisturizing, soft feel', USE_STD, [['30ml', 150]], { isFeatured: true, isBestSeller: true }],
-  ['rosemary-oil', 'زيت الروزماري', 'Rosemary Oil', 'روزماري', 'Rosemary', 'زيت الروزماري للعناية بفروة الرأس والشعر، برائحة عشبية منعشة.', 'Rosemary oil for scalp and hair care, with a fresh herbal scent.', 'مناسب لتدليك فروة الرأس', 'Good for scalp massage', USE_DILUTE, [['30ml', 120], ['60ml', 170]], { isFeatured: true, isBestSeller: true }],
-  ['tea-tree-oil', 'زيت شجرة الشاي', 'Tea Tree Oil', 'شجرة الشاي', 'Tea tree', 'زيت شجرة الشاي برائحة نظيفة وقوية، يُضاف إلى روتين العناية بعد تخفيفه.', 'Tea tree oil with a clean, sharp scent, added to a care routine once diluted.', 'رائحة نظيفة ومنعشة', 'Clean, fresh scent', USE_DILUTE, [['30ml', 110], ['60ml', 160]], {}],
-  ['sweet-almond-oil', 'زيت اللوز الحلو', 'Sweet Almond Oil', 'لوز حلو', 'Sweet almond', 'زيت اللوز الحلو خفيف وناعم، مناسب للتدليك وترطيب البشرة والشعر.', 'Sweet almond oil is light and smooth, suited to massage and moisturizing skin and hair.', 'ترطيب خفيف للبشرة والشعر', 'Light moisture for skin and hair', USE_STD, [['30ml', 99], ['60ml', 130]], { isBestSeller: true }],
-  ['coconut-oil', 'زيت جوز الهند', 'Coconut Oil', 'جوز الهند', 'Coconut', 'زيت جوز الهند لترطيب الشعر والجسم وللتدليك.', 'Coconut oil for moisturizing hair and body, and for massage.', 'ترطيب للشعر والجسم', 'Moisturizes hair and body', USE_STD, [['30ml', 70], ['60ml', 99]], {}],
-  ['jojoba-oil', 'زيت الجوجوبا', 'Jojoba Oil', 'جوجوبا', 'Jojoba', 'زيت الجوجوبا قوامه خفيف وسريع الامتصاص، يصلح للبشرة والشعر.', 'Jojoba oil is light and quick to absorb, for skin and hair.', 'قوام خفيف لا يثقل', 'Light, non-heavy texture', USE_STD, [['30ml', 70], ['60ml', 99]], {}],
-  ['lavender-oil', 'زيت اللافندر', 'Lavender Oil', 'لافندر', 'Lavender', 'زيت اللافندر برائحة هادئة، للتدليك وللعناية بالبشرة والشعر.', 'Lavender oil with a calm scent, for massage and skin and hair care.', 'رائحة هادئة ومريحة', 'Calm, relaxing scent', USE_DILUTE, [['30ml', 80], ['60ml', 110]], {}],
-  ['olive-oil', 'زيت الزيتون', 'Olive Oil', 'زيتون', 'Olive', 'زيت الزيتون التقليدي للعناية بالشعر والبشرة والجسم.', 'Classic olive oil for hair, skin and body care.', 'ترطيب تقليدي للشعر والجسم', 'Traditional moisture for hair and body', USE_STD, [['30ml', 70], ['60ml', 99]], {}],
-  ['arugula-oil', 'زيت الجرجير', 'Arugula (Gargeer) Oil', 'جرجير', 'Arugula', 'زيت الجرجير من الزيوت العطارية المعروفة للعناية بالشعر والبشرة.', 'Arugula (gargeer) oil, a well-known attar oil for hair and skin care.', 'من زيوت العطارة التقليدية', 'A traditional attar oil', USE_STD, [['30ml', 80], ['60ml', 110]], {}],
-  ['castor-oil', 'زيت الخروع', 'Castor Oil', 'خروع', 'Castor', 'زيت الخروع كثيف القوام، يُستخدم للعناية بالشعر والحواجب.', 'Castor oil has a thick texture, used for hair and brow care.', 'قوام كثيف يدوم على الشعر', 'Thick texture that stays on hair', USE_STD, [['30ml', 60], ['60ml', 95]], {}],
-  ['nutgrass-oil', 'زيت السعد', 'Nutgrass (Saad) Oil', 'سعد', 'Nutgrass', 'زيت السعد من الزيوت العطارية التقليدية، برائحة مميزة، للتدليك والعناية بالجسم.', 'Nutgrass (saad) oil, a traditional attar oil with a distinctive scent, for massage and body care.', 'رائحة عطارية مميزة', 'Distinctive attar scent', USE_STD, [['30ml', 65], ['60ml', 99]], {}],
-];
-
-const scents = [
-  ['lavender', 'اللافندر', 'Lavender', true],
-  ['white-rose', 'الورد الأبيض', 'White Rose', false],
-  ['lemon', 'الليمون', 'Lemon', false],
-  ['coconut', 'جوز الهند', 'Coconut', false],
-  ['oud', 'العود', 'Oud', false],
-];
+// The scrub's instructions are shared by both types, so they live on the product.
+const SCRUB_USE_AR =
+  'طريقة الاستخدام:\n' +
+  '١. تؤخذ كمية مناسبة من المقشر في وعاء نظيف.\n' +
+  '٢. يضاف ماء الورد أو الماء الفاتر تدريجياً مع التقليب حتى الوصول إلى قوام مناسب للفرد.\n' +
+  '٣. يوزع الخليط على الجسم المبلل.\n' +
+  '٤. تدلك البشرة بلطف بحركات دائرية دون فرك قوي.\n' +
+  '٥. يشطف الجسم جيداً بالماء الفاتر.\n' +
+  '٦. يستخدم مرطب مناسب بعد التقشير.\n' +
+  'يُحضّر المقدار المطلوب وقت الاستخدام مباشرة، ولا يُخزن بعد إضافة الماء أو ماء الورد.\n' +
+  'معدل الاستخدام: مرة أسبوعياً كبداية، ويمكن زيادة الاستخدام حسب طبيعة البشرة وتحملها.';
+const SCRUB_USE_EN =
+  'How to use:\n' +
+  '1. Take a suitable amount of the scrub into a clean bowl.\n' +
+  '2. Add rose water or lukewarm water gradually while stirring until it reaches an easy-to-spread texture.\n' +
+  '3. Spread the mix over damp skin.\n' +
+  '4. Massage the skin gently in circles, without strong rubbing.\n' +
+  '5. Rinse the body well with lukewarm water.\n' +
+  '6. Use a suitable moisturizer afterwards.\n' +
+  'Mix only the amount you need at the time; do not store it after adding water or rose water.\n' +
+  'Suggested rate: once a week to begin with, then more often depending on your skin and how it tolerates exfoliation.';
 
 function buildProducts() {
-  const list = [];
-  for (const [slug, nameAr, nameEn, ingAr, ingEn, dAr, dEn, bAr, bEn, use, opts, flags] of oils) {
-    list.push({
-      cat: 'natural-oils', slug, nameAr, nameEn, descriptionAr: dAr, descriptionEn: dEn,
-      mainIngredientAr: ingAr, mainIngredientEn: ingEn, ingredientsAr: nameAr, ingredientsEn: nameEn,
-      benefitsAr: [bAr], benefitsEn: [bEn], howToUseAr: use.ar, howToUseEn: use.en,
-      options: opts.map(([size, priceEGP]) => ({ size, priceEGP })), image: 'oil-bottle.svg', ...flags,
-    });
-  }
-  for (const [key, ar, en, featured] of scents) {
-    list.push({
-      cat: 'skin-care', slug: `camel-milk-cream-${key}`,
-      nameAr: `كريم Camel Milk برائحة ${ar}`, nameEn: `Camel Milk Cream — ${en}`,
-      descriptionAr: `كريم مرطب للبشرة بحليب الإبل، برائحة ${ar}.`, descriptionEn: `Moisturizing skin cream made with camel milk, ${en} scented.`,
-      mainIngredientAr: 'حليب الإبل', mainIngredientEn: 'Camel milk',
-      ingredientsAr: `حليب الإبل، رائحة ${ar}`, ingredientsEn: `Camel milk, ${en} scent`,
-      benefitsAr: ['ترطيب يومي للبشرة'], benefitsEn: ['Daily moisture for skin'],
-      howToUseAr: 'ضع كمية صغيرة على بشرة نظيفة ودلّكها حتى تُمتص.' + PATCH_AR,
-      howToUseEn: 'Smooth a small amount over clean skin until absorbed.' + PATCH_EN,
-      options: [{ size: '', priceEGP: 120 }], image: 'cream-jar.svg', isFeatured: featured,
-    });
-  }
-  list.push(
+  return [
+    // ---- 1. Camel milk cream: one product, five scents the shopper picks ----
     {
-      cat: 'hair-care', slug: 'amrita-hair-blend-fullness',
-      nameAr: 'تركيبة AMRITA لكثافة الشعر', nameEn: 'AMRITA Hair Blend — Fullness',
-      descriptionAr: 'تركيبة زيوت للعناية بالشعر وفروة الرأس لمن يهتم بكثافة شعره.', descriptionEn: 'An oil blend for hair and scalp care, for those who want fuller-looking hair.',
-      mainIngredientAr: 'تركيبة زيوت', mainIngredientEn: 'Oil blend', ingredientsAr: '', ingredientsEn: '',
-      benefitsAr: ['عناية بالشعر وفروة الرأس'], benefitsEn: ['Hair and scalp care'],
-      howToUseAr: 'دلّك فروة الرأس والشعر بكمية مناسبة، واتركها ثم اغسل الشعر.' + PATCH_AR,
-      howToUseEn: 'Massage into scalp and hair, leave on, then wash out.' + PATCH_EN,
-      options: [{ size: '125ml', priceEGP: 199 }], image: 'hair-bottle.svg', isFeatured: true,
+      cat: 'skin-care', image: 'cream-jar.svg', slug: 'camel-milk-cream',
+      nameAr: 'كريم حليب الإبل', nameEn: 'Camel Milk Cream',
+      mainIngredientAr: 'حليب الإبل', mainIngredientEn: 'Camel milk',
+      ingredientsAr: 'حليب الإبل', ingredientsEn: 'Camel milk',
+      descriptionAr:
+        'كريم حليب الإبل من Eternal، تجربة عناية تجمع بين الترطيب والنعومة واللمسة العطرية المميزة. يمنح بشرتك إحساساً بالنعومة والانتعاش، مع خمس روائح فاخرة مستوحاة من الطبيعة لتناسب مختلف الأذواق، وتضيف لمسة من العناية والتميز إلى روتينك اليومي.',
+      descriptionEn:
+        'Camel Milk Cream by Eternal brings moisture, softness and a distinctive scent together in one care ritual. It leaves skin feeling soft and refreshed, with five scents drawn from nature to suit different tastes, adding a touch of care and character to your everyday routine.',
+      benefitsAr: [], benefitsEn: [],
+      howToUseAr: 'ضعي كمية مناسبة على البشرة ودلّكيها بلطف حتى تمتصها.', howToUseEn: 'Apply a suitable amount to the skin and massage gently until absorbed.',
+      options: [
+        { label: 'عود', size: '125ml', priceEGP: 120 },
+        { label: 'لافندر', size: '125ml', priceEGP: 120 },
+        { label: 'ليمون', size: '125ml', priceEGP: 120 },
+        { label: 'جوز الهند', size: '125ml', priceEGP: 120 },
+        { label: 'جاسمين ماسك', size: '125ml', priceEGP: 120 },
+      ],
+      isFeatured: true, isBestSeller: true,
+    },
+
+    // ---- 2. Argan oil: one size only ----
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: 'argan-oil',
+      nameAr: 'زيت الأرجان الطبيعي', nameEn: 'Natural Argan Oil',
+      mainIngredientAr: 'أرجان', mainIngredientEn: 'Argan',
+      ingredientsAr: 'زيت أرجان طبيعي', ingredientsEn: 'Natural argan oil',
+      descriptionAr:
+        'زيت الأرجان الطبيعي من Eternal، المعروف بالذهب السائل، اختيار مميز للعناية بالشعر والبشرة. غني بالأحماض الدهنية ومضادات الأكسدة الطبيعية، ويساعد على ترطيب الشعر وتنعيمه وتحسين لمعانه، كما يساعد على ترطيب البشرة والحفاظ على نعومتها وحيويتها.',
+      descriptionEn:
+        'Natural Argan Oil by Eternal, known as liquid gold, is a considered choice for hair and skin care. Rich in fatty acids and natural antioxidants, it helps moisturize and soften hair and improve its shine, and helps moisturize skin and keep it soft and supple.',
+      benefitsAr: [], benefitsEn: [],
+      howToUseAr: 'ضعي بضع قطرات على الشعر أو البشرة ودلّكيها بلطف.', howToUseEn: 'Apply a few drops to hair or skin and massage gently.',
+      options: [{ size: '30ml', priceEGP: 150 }],
+      isFeatured: true,
+    },
+
+    // ---- 3. Powder body scrub: one product, two types, each with its own copy ----
+    {
+      cat: 'body-care', image: 'scrub-jar.svg', slug: 'natural-powder-body-scrub',
+      nameAr: 'مقشر الجسم الطبيعي البودرة', nameEn: 'Natural Powder Body Scrub',
+      mainIngredientAr: 'مكونات نباتية مطحونة', mainIngredientEn: 'Ground botanical ingredients',
+      ingredientsAr: 'مكونات نباتية مطحونة', ingredientsEn: 'Ground botanical ingredients',
+      descriptionAr:
+        'مقشر الجسم الطبيعي من Eternal، مصنوع من مكونات نباتية مطحونة، ليمنحك تجربة تقشير طبيعية تساعد على إزالة خلايا الجلد الميتة والشوائب السطحية، وتحسين ملمس البشرة ونعومتها، لتستمتعي ببشرة أكثر نعومة ونضارة.',
+      descriptionEn:
+        'The Natural Body Scrub by Eternal is made from ground botanical ingredients for a natural exfoliating ritual that helps lift dead skin cells and surface impurities and improve the skin\'s texture and softness, leaving skin smoother and fresher.',
+      benefitsAr: [], benefitsEn: [],
+      howToUseAr: SCRUB_USE_AR, howToUseEn: SCRUB_USE_EN,
+      options: [
+        {
+          label: 'مقشر جوز الهند', size: '50g', priceEGP: 50,
+          descriptionAr:
+            'امنحي بشرتك تجربة عناية طبيعية مع مقشر جوز الهند من Eternal. بتركيبته الطبيعية من جوز الهند، يجمع بين التقشير والعناية بملمس البشرة، ليساعد على التخلص من خلايا الجلد الميتة وتحسين نعومة البشرة، لتستمتعي بملمس حريري وإحساس بالنعومة والانتعاش.',
+          descriptionEn:
+            'Give your skin a natural care ritual with the Coconut Body Scrub by Eternal. With its natural coconut base it combines exfoliation with care for the skin\'s texture, helping clear dead skin cells and improve softness, for a silky feel of softness and freshness.',
+          benefitsAr: [
+            'تقشير البشرة وإزالة الخلايا الميتة',
+            'تحسين ملمس البشرة الخشن',
+            'المساعدة على منح البشرة ملمساً ناعماً وحريرياً',
+            'تحسين مظهر البشرة الجافة',
+            'إضافة لمسة من النعومة إلى روتين العناية بالجسم',
+          ],
+          benefitsEn: [
+            'Exfoliates the skin and lifts dead cells',
+            'Improves rough skin texture',
+            'Helps leave skin soft and silky',
+            'Improves the look of dry skin',
+            'Adds a touch of softness to a body care routine',
+          ],
+        },
+        {
+          label: 'مقشر حبة البركة', size: '50g', priceEGP: 50,
+          descriptionAr:
+            'اكتشفي تجربة التقشير الطبيعي مع مقشر حبة البركة من Eternal. بتركيبته الطبيعية من حبة البركة، يمنح بشرتك عناية مميزة من خلال التقشير وإزالة الخلايا الميتة والشوائب السطحية، ليساعد على تجديد ملمس البشرة وتحسين مظهرها، لتبدو أكثر نظافة ونضارة وحيوية.',
+          descriptionEn:
+            'Discover a natural exfoliating ritual with the Black Seed Body Scrub by Eternal. With its natural black seed base it gives the skin considered care through exfoliation, lifting dead cells and surface impurities, helping renew the skin\'s texture and improve its look so it appears cleaner, fresher and more alive.',
+          benefitsAr: [
+            'المساعدة على تنظيف سطح البشرة من الشوائب',
+            'إزالة خلايا الجلد الميتة',
+            'تحسين ملمس البشرة ومظهرها',
+            'المساعدة على التخلص من تراكمات الجلد السطحية',
+            'منح البشرة إحساساً بالنظافة والانتعاش',
+          ],
+          benefitsEn: [
+            'Helps clean surface impurities from the skin',
+            'Lifts dead skin cells',
+            'Improves the skin\'s texture and look',
+            'Helps clear surface build-up on the skin',
+            'Leaves skin feeling clean and fresh',
+          ],
+        },
+      ],
+      isFeatured: true, isBestSeller: true,
+    },
+
+    // ---- 4 and 5. The two AMRITA blends, each its own product ----
+    {
+      cat: 'hair-care', image: 'hair-bottle.svg', slug: 'amrita-hair-growth',
+      nameAr: 'AMRITA لزيادة نمو الشعر ومنع التساقط', nameEn: 'AMRITA — Hair Growth & Anti-Shedding',
+      mainIngredientAr: '١١ زيتاً طبيعياً وفيتامينات', mainIngredientEn: '11 natural oils and vitamins',
+      ingredientsAr: '١١ نوعاً من الزيوت الطبيعية، فيتامينات', ingredientsEn: '11 natural oils, vitamins',
+      descriptionAr:
+        'تركيبة طبيعية متكاملة تجمع بين 11 نوعاً من الزيوت الطبيعية المعروفة بفاعليتها في العناية بالشعر وتغذية فروة الرأس، والمساعدة على تحفيز نمو الشعر وتعزيز كثافته والحد من التساقط، ومدعمة بمجموعة من الفيتامينات التي تمنح الشعر عناية وتغذية متكاملة، لتساعد على الحصول على شعر أكثر كثافة وقوة وحيوية.',
+      descriptionEn:
+        'A complete natural blend of 11 botanical oils known for hair care and scalp nourishment, helping to encourage hair growth, support density and limit shedding, supported by a group of vitamins that give hair complete care and nourishment for hair that looks denser, stronger and more alive.',
+      benefitsAr: [], benefitsEn: [],
+      howToUseAr: 'ضعي كمية مناسبة على فروة الرأس والشعر ودلّكي بلطف.', howToUseEn: 'Apply a suitable amount to scalp and hair and massage gently.',
+      options: [{ size: '125ml', priceEGP: 199 }],
+      isFeatured: true, isBestSeller: true,
     },
     {
-      cat: 'hair-care', slug: 'amrita-hair-blend-dry-frizzy',
-      nameAr: 'تركيبة AMRITA للشعر الهايش والجاف', nameEn: 'AMRITA Hair Blend — Frizzy & Dry Hair',
-      descriptionAr: 'تركيبة زيوت للعناية بالشعر الهايش والجاف.', descriptionEn: 'An oil blend for caring for frizzy and dry hair.',
-      mainIngredientAr: 'تركيبة زيوت', mainIngredientEn: 'Oil blend', ingredientsAr: '', ingredientsEn: '',
-      benefitsAr: ['ترطيب ولمعان للشعر الجاف'], benefitsEn: ['Moisture and shine for dry hair'],
-      howToUseAr: 'ضع كمية قليلة على أطراف الشعر وطوله ومشّطه بلطف.' + PATCH_AR,
-      howToUseEn: 'Work a small amount through lengths and ends, then comb gently.' + PATCH_EN,
-      options: [{ size: '125ml', priceEGP: 199 }], image: 'hair-bottle.svg',
-    }
-  );
-  // Body scrubs: the sheet lists "50 ج.م" (price), size not given.
-  for (const [slug, nameAr, nameEn, ingAr, ingEn, dAr, dEn] of [
-    ['black-seed-body-scrub', 'مقشر للجسم من حبة البركة', 'Black Seed Body Scrub', 'حبة البركة', 'Black seed', 'مقشر لطيف للجسم لإزالة الجلد الميت وترك البشرة ناعمة الملمس.', 'A gentle body scrub that lifts dead skin and leaves skin feeling smooth.'],
-    ['coconut-body-scrub', 'مقشر للجسم من جوز الهند', 'Coconut Body Scrub', 'جوز الهند', 'Coconut', 'مقشر للجسم بجوز الهند يترك البشرة ناعمة الملمس.', 'A coconut body scrub that leaves skin feeling smooth.'],
-  ]) {
-    list.push({
-      cat: 'body-care', slug, nameAr, nameEn, descriptionAr: dAr, descriptionEn: dEn,
-      mainIngredientAr: ingAr, mainIngredientEn: ingEn, ingredientsAr: ingAr, ingredientsEn: ingEn,
-      benefitsAr: ['تقشير لطيف'], benefitsEn: ['Gentle exfoliation'],
-      howToUseAr: 'دلّك به الجسم المبلل بحركات دائرية ثم اشطف جيدًا. تجنّب الجلد المجروح.' + PATCH_AR,
-      howToUseEn: 'Massage over wet skin in circles, then rinse well. Avoid broken skin.' + PATCH_EN,
-      options: [{ size: '', priceEGP: 50 }], image: 'scrub-jar.svg', isFeatured: slug === 'black-seed-body-scrub',
-    });
-  }
-  return list;
+      cat: 'hair-care', image: 'hair-bottle.svg', slug: 'amrita-soft-shiny',
+      nameAr: 'AMRITA للشعر الناعم واللامع', nameEn: 'AMRITA — Soft & Shiny Hair',
+      mainIngredientAr: '١١ زيتاً طبيعياً وفيتامينات', mainIngredientEn: '11 natural oils and vitamins',
+      ingredientsAr: '١١ نوعاً من الزيوت الطبيعية، فيتامينات', ingredientsEn: '11 natural oils, vitamins',
+      descriptionAr:
+        'تركيبة طبيعية مميزة تجمع بين 11 نوعاً من الزيوت الطبيعية المعروفة بفاعليتها في تنعيم الشعر وترطيبه والعناية به، والمساعدة على التخلص من الهيشان والجفاف وتحسين ملمس الشعر ولمعانه، ومدعمة بالفيتامينات لتمنح الشعر تغذية وعناية متكاملة، وتساعد على الحصول على شعر أكثر ناعمة وانسيابية ولمعاناً.',
+      descriptionEn:
+        'A distinctive natural blend of 11 botanical oils known for softening, moisturizing and caring for hair, helping to calm frizz and dryness and improve the hair\'s texture and shine, supported by vitamins for complete nourishment and care, for hair that looks softer, smoother and glossier.',
+      benefitsAr: [], benefitsEn: [],
+      howToUseAr: 'ضعي كمية قليلة على أطراف الشعر وطوله ومشّطيه بلطف.', howToUseEn: 'Work a small amount through lengths and ends, then comb gently.',
+      options: [{ size: '125ml', priceEGP: 199 }],
+    },
+  ];
 }
 
 module.exports = { categories, buildProducts };

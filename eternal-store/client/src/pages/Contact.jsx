@@ -11,7 +11,7 @@ export default function Contact() {
   const { t } = useLang();
   useDocumentTitle(t('titles.contact'));
   const cfg = useApi(() => api.config(), 'config');
-  const number = cfg.data?.whatsappNumber;
+  const number = cfg.data?.contactWhatsappNumber || cfg.data?.whatsappNumber;
 
   return (
     <div className="max-w-2xl">

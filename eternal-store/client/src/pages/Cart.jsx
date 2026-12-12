@@ -124,6 +124,7 @@ export default function Cart() {
               </Link>
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-olive-deep">{(lang === 'ar' ? data.nameAr : data.nameEn) || t('cart.gone')}</p>
+                {data.label && <p className="text-sm font-semibold"><bdi>{data.label}</bdi></p>}
                 {data.size && <p className="text-sm"><bdi>{data.size}</bdi></p>}
                 {ok ? (
                   <p className="text-sm text-ink/80">{t('cart.unit')}: <Price value={data.priceEGP} /></p>

@@ -23,6 +23,7 @@ function load() {
       out.push({
         productId: i.productId, optionId: i.optionId, qty: i.qty,
         size: typeof i.size === 'string' ? i.size.slice(0, 20) : '',
+        ...(typeof i.label === 'string' && i.label ? { label: i.label.slice(0, 40) } : {}),
         price: Number.isFinite(i.price) ? i.price : null,
       });
     }
@@ -48,13 +49,13 @@ export function CartProvider({ children }) {
   }, []);
 
   // add({ productId, optionId, size, price }): same line again adds one more.
-  const add = useCallback(({ productId, optionId, size = '', price }) => {
+  const add = useCallback(({ productId, optionId, size = '', label = '', price }) => {
     const k = lineKey({ productId, optionId });
     setItems((prev) => {
       const hit = prev.find((i) => lineKey(i) === k);
-      if (hit) return prev.map((i) => (i === hit ? { ...i, qty: Math.min(MAX_QTY, i.qty + 1), price, size: size || i.size } : i));
+      if (hit) return prev.map((i) => (i === hit ? { ...i, qty: Math.min(MAX_QTY, i.qty + 1), price, size: size || i.size, label: label || i.label } : i));
       if (prev.length >= MAX_LINES) return prev;
-      return [...prev, { productId, optionId, qty: 1, size, price }];
+      return [...prev, { productId, optionId, qty: 1, size, ...(label ? { label } : {}), price }];
     });
   }, []);
   const setQty = useCallback((key, qty) => {

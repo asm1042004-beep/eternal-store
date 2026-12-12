@@ -59,6 +59,14 @@ if (!isProd && !whatsappLooksValid) {
   warn('WHATSAPP_NUMBER is missing or not 10-15 digits, so the cart cannot send an order.');
 }
 
+// ---- contact page number ---------------------------------------------------
+// Orders and the cart always go to WHATSAPP_NUMBER. The contact page and footer can show a
+// different (personal) number with CONTACT_WHATSAPP_NUMBER; when it is unset they show the same one.
+const contactWhatsappNumber = (process.env.CONTACT_WHATSAPP_NUMBER || '').replace(/\D/g, '');
+if (contactWhatsappNumber && !/^\d{10,15}$/.test(contactWhatsappNumber)) {
+  fail('CONTACT_WHATSAPP_NUMBER must be digits only, 10-15 of them (Egypt: 20 + the number without the leading 0).');
+}
+
 // ---- session length --------------------------------------------------------
 const jwtExpiresHours = Number(process.env.JWT_EXPIRES_HOURS) || 8;
 if (process.env.JWT_EXPIRES_HOURS && (!Number.isFinite(Number(process.env.JWT_EXPIRES_HOURS)) || jwtExpiresHours < 1 || jwtExpiresHours > 720)) {
@@ -81,23 +89,6 @@ if (isProd) {
   }
 }
 
-// ---- optional Cloudinary image storage -------------------------------------
-// All three set: product images are uploaded to Cloudinary and only their https URL is stored.
-// None set: images stay on local disk under server/uploads/products/ (the default).
-const cloudinary = {
-  cloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
-  apiKey: (process.env.CLOUDINARY_API_KEY || '').trim(),
-  apiSecret: (process.env.CLOUDINARY_API_SECRET || '').trim(),
-};
-const cloudinaryValues = [cloudinary.cloudName, cloudinary.apiKey, cloudinary.apiSecret];
-const cloudinaryConfigured = cloudinaryValues.every(Boolean);
-if (!cloudinaryConfigured && cloudinaryValues.some(Boolean)) {
-  warn('Cloudinary is only partly configured (needs CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET). Images will stay on local disk.');
-}
-if (cloudinaryConfigured && isProd) {
-  console.log('[config] Cloudinary image storage enabled (folder eternal-products).');
-}
-
 module.exports = {
   isProd,
   port,
@@ -107,6 +98,5 @@ module.exports = {
   clientOrigin,
   publicUrl,
   whatsappNumber,
-  cloudinary,
-  cloudinaryConfigured,
+  contactWhatsappNumber: contactWhatsappNumber || whatsappNumber,
 };

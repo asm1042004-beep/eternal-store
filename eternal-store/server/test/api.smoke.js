@@ -7,6 +7,11 @@ const hash=bcrypt.hashSync('correct-horse-9',10);
 Admin.findOne=()=>({select:async()=>({_id:'a'.repeat(24),email:'admin@x.com',passwordHash:hash})});
 Admin.findById=()=>({select:async()=>({email:'admin@x.com'})});
 Product.findOne=(q)=>({lean:async()=>q.slug==='argan-oil'?{slug:'argan-oil',nameAr:'زيت الأرجان',nameEn:'Argan Oil',descriptionAr:'وصف <b>"x"</b>',minPriceEGP:150,images:['/uploads/placeholders/oil-bottle.svg','/uploads/products/a.jpg']}:null});
+const Media=require(path+'models/Media');
+const MEDIA_ID='e'.repeat(24);
+Media.create=async()=>({_id:MEDIA_ID});
+Media.findById=(id)=>({select:()=>({lean:async()=>id===MEDIA_ID?{_id:MEDIA_ID,contentType:'image/webp',data:Buffer.from('webp-bytes')}:null})});
+Media.deleteMany=async()=>({deletedCount:0});
 const app=require(path+'app');
 const results=[];const t=(n,ok,x='')=>{results.push((ok?'PASS ':'FAIL ')+n+(x?'  '+x:''));};
 (async()=>{
@@ -27,10 +32,11 @@ const results=[];const t=(n,ok,x='')=>{results.push((ok?'PASS ':'FAIL ')+n+(x?' 
  x=await j('POST','/api/products/validate-cart',{items:[{productId:'zz',optionId:'1',qty:0}]});t('cart check invalid -> 400',x.r.status===400);
  // upload
  const up=async(buf,type,name='a.png')=>{const f=new FormData();f.append('images',new Blob([buf],{type}),name);const r=await fetch(b+'/api/uploads',{method:'POST',headers:{cookie},body:f});return {r,d:await r.json()}};
- const png=Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),Buffer.alloc(40)]);
- x=await up(png,'image/png');t('valid png upload -> 201',x.r.status===201&&/^\/uploads\/products\/.+\.png$/.test(x.d.images[0]),JSON.stringify(x.d));
+ const sharp=require(path+'node_modules/sharp');
+ const png=await sharp({create:{width:64,height:64,channels:3,background:{r:180,g:160,b:120}}}).png().toBuffer();
+ x=await up(png,'image/png');t('valid png upload -> 201',x.r.status===201&&/^\/media\/[a-f\d]{24}$/.test(x.d.images[0]),JSON.stringify(x.d));
  const saved=x.d.images&&x.d.images[0];
- if(saved){const g=await fetch(b+saved);t('uploaded file is served',g.status===200);require('fs').unlinkSync(path+saved.slice(1));}
+ if(saved){const g=await fetch(b+saved);t('uploaded image is served',g.status===200);}
  x=await up(Buffer.from('<script>alert(1)</script>'),'image/png');t('fake png (text) -> 400',x.r.status===400,x.d.error);
  x=await up(png,'image/svg+xml','a.svg');t('svg mime -> 400',x.r.status===400,x.d.error);
  x=await up(Buffer.concat([png,Buffer.alloc(5*1024*1024)]),'image/png');t('>5MB -> 413',x.r.status===413,x.d.error);

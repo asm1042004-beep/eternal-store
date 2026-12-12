@@ -1,7 +1,7 @@
 // Content Security Policy for production. Kept in one place so the header and the tests agree.
 // Product images may live on our own disk (/uploads/...) or on Cloudinary (secure_url), hence the
 // extra image host. Fonts come from Google Fonts; everything else is same-origin.
-const IMAGE_HOSTS = ["'self'", 'data:', 'https://res.cloudinary.com'];
+const IMAGE_HOSTS = ["'self'", 'data:'];
 
 const cspDirectives = {
   defaultSrc: ["'self'"],

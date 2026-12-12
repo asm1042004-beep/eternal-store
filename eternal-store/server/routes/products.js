@@ -6,8 +6,7 @@ const Category = require('../models/Category');
 const validate = require('../middleware/validate');
 const S = require('../utils/schemas');
 const { requireAdmin } = require('../middleware/auth');
-const { UPLOAD_DIR } = require('../middleware/upload');
-const cloudinary = require('../utils/cloudinary');
+const Media = require('../models/Media');
 
 const isId = (v) => /^[a-f\d]{24}$/i.test(v);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -18,18 +17,13 @@ const SORTS = {
   best: { isBestSeller: -1, isFeatured: -1, createdAt: -1 },
 };
 
-// Remove images we stored when they are no longer referenced: our own files on disk, or the Cloudinary
-// copies. Placeholders are never touched, and a failed remote delete is logged, never thrown.
+// Remove images we stored when they are no longer referenced: the /media/<id> rows in the database.
+// Placeholders and any other URL are never touched, and a failed delete is logged, never thrown.
+const MEDIA_URL = /^\/media\/([a-f\d]{24})$/i;
 async function removeImages(urls = []) {
-  await Promise.all(
-    urls.map(async (u) => {
-      if (u.startsWith('/uploads/products/')) {
-        await fs.unlink(path.join(UPLOAD_DIR, path.basename(u))).catch(() => {});
-      } else if (cloudinary.isCloudinaryUrl(u)) {
-        await cloudinary.deleteImageByUrl(u);
-      }
-    })
-  );
+  const ids = (urls || []).map((u) => (MEDIA_URL.exec(String(u)) || [])[1]).filter(Boolean);
+  if (!ids.length) return;
+  await Media.deleteMany({ _id: { $in: ids } }).catch((e) => console.error(`[media] delete failed: ${e.message}`));
 }
 
 async function assertCategory(id, res) {
@@ -77,8 +71,10 @@ const normSize = (s) => String(s || '').trim().toLowerCase();
 function resolveOption(product, item) {
   const byId = product.options.find((o) => String(o._id) === item.optionId);
   if (byId) return byId;
-  if (item.size) {
-    const bySize = product.options.find((o) => normSize(o.size) === normSize(item.size));
+  if (item.size || item.label) {
+    const byVariant = product.options.find((o) => normSize(o.size) === normSize(item.size) && normSize(o.label) === normSize(item.label));
+    if (byVariant) return byVariant;
+    const bySize = product.options.find((o) => normSize(o.size) === normSize(item.size) && !o.label);
     if (bySize) return bySize;
   }
   if (product.options.length === 1) return product.options[0];
@@ -96,7 +92,7 @@ router.post('/validate-cart', validate(S.cartCheck), async (req, res, next) => {
       const p = byId.get(it.productId);
       const opt = p && resolveOption(p, it);
       if (!p || !opt) return { ...it, available: false, reason: 'NOT_FOUND' };
-      const info = { slug: p.slug, image: (p.images && p.images[0]) || '', nameAr: p.nameAr, nameEn: p.nameEn, size: opt.size, priceEGP: opt.priceEGP, inStock: p.inStock };
+      const info = { slug: p.slug, image: opt.image || (p.images && p.images[0]) || '', nameAr: p.nameAr, nameEn: p.nameEn, size: opt.size, label: opt.label || '', priceEGP: opt.priceEGP, inStock: p.inStock };
       if (!p.inStock) return { ...it, ...info, available: false, reason: 'OUT_OF_STOCK' };
       const lineTotal = opt.priceEGP * it.qty;
       total += lineTotal;

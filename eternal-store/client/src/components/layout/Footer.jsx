@@ -8,7 +8,7 @@ import { WhatsAppIcon } from '../ui/Icons';
 export default function Footer() {
   const { t } = useLang();
   const { data } = useApi(() => api.config(), 'config');
-  const number = data?.whatsappNumber;
+  const number = data?.contactWhatsappNumber || data?.whatsappNumber;
   return (
     <footer className="mt-20 border-t border-gold/70 bg-olive-deep text-cream">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">

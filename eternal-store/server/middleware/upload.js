@@ -1,14 +1,13 @@
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs/promises');
-const crypto = require('crypto');
-const cloudinary = require('../utils/cloudinary');
+const sharp = require('sharp');
+const Media = require('../models/Media');
 
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per image
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per uploaded file
 const MAX_FILES = 8;
-const DIR = path.join(__dirname, '..', 'uploads', 'products');
+const MAX_WIDTH = Number(process.env.IMAGE_MAX_WIDTH) || 1400; // stored width, never upscaled
+const QUALITY = Number(process.env.IMAGE_QUALITY) || 80;
 
-// Files are held in memory, verified by real signature (not the client-sent MIME), then written.
+// Files are held in memory, verified by real signature (not the client-sent MIME), then compressed.
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_BYTES, files: MAX_FILES },
@@ -28,42 +27,48 @@ function detectType(buf) {
   return null;
 }
 
+// One compressed WebP per upload: bounded width, metadata stripped, small enough to serve fast.
+async function compress(buffer) {
+  const out = await sharp(buffer, { failOn: 'error' })
+    .rotate() // honour EXIF orientation, then drop the metadata
+    .resize({ width: MAX_WIDTH, withoutEnlargement: true })
+    .webp({ quality: QUALITY, effort: 4 })
+    .toBuffer({ resolveWithObject: true });
+  return { data: out.data, contentType: 'image/webp', width: out.info.width, height: out.info.height };
+}
+
 async function saveImages(req, res, next) {
   try {
     const files = req.files || [];
     if (!files.length) {
       return res.status(400).json({ error: 'NO_FILES', message: 'Attach at least one image in field "images"' });
     }
-    const typed = files.map((f) => ({ f, ext: detectType(f.buffer) }));
-    if (typed.some((t) => !t.ext)) {
+    if (files.some((f) => !detectType(f.buffer))) {
       return res.status(400).json({ error: 'INVALID_FILE_TYPE', message: 'File content is not a valid JPEG, PNG or WebP image' });
     }
-    // Cloud storage when it is configured (free hosts lose their disk on restart), local disk otherwise.
-    if (cloudinary.isEnabled()) {
-      try {
-        req.savedImages = await Promise.all(typed.map(({ f, ext }) => cloudinary.uploadImage(f.buffer, ext)));
-      } catch (e) {
-        console.error(`[uploads] Cloudinary upload failed: ${e.message}`);
-        const err = new Error('Image storage is unavailable right now. Try again in a moment.');
-        err.status = 503;
-        err.code = 'UPLOAD_FAILED';
-        err.expose = true;
-        return next(err);
-      }
-      return next();
-    }
-    await fs.mkdir(DIR, { recursive: true });
     const urls = [];
-    for (const { f, ext } of typed) {
-      const name = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
-      await fs.writeFile(path.join(DIR, name), f.buffer);
-      urls.push(`/uploads/products/${name}`);
+    for (const f of files) {
+      const img = await compress(f.buffer);
+      const doc = await Media.create({ ...img, byteSize: img.data.length });
+      urls.push(`/media/${doc._id}`);
     }
     req.savedImages = urls;
     next();
   } catch (e) {
-    next(e);
+    if (e && /unsupported image format|Input buffer/i.test(e.message || '')) {
+      const err = new Error('That file could not be read as an image. Try a JPEG or PNG.');
+      err.status = 400;
+      err.code = 'INVALID_IMAGE';
+      err.expose = true;
+      return next(err);
+    }
+    console.error(`[uploads] storing the image failed: ${e.message}`);
+    const err = new Error('Image storage is unavailable right now. Try again in a moment.');
+    err.status = 503;
+    err.code = 'UPLOAD_FAILED';
+    err.expose = true;
+    return next(err);
   }
 }
 
-module.exports = { uploadImages: upload.array('images', MAX_FILES), saveImages, MAX_BYTES, UPLOAD_DIR: DIR };
+module.exports = { uploadImages: upload.array('images', MAX_FILES), saveImages, MAX_BYTES };

@@ -15,13 +15,17 @@ const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|
 const blank = () => ({
   slug: '', nameAr: '', nameEn: '', category: '', descriptionAr: '', descriptionEn: '', mainIngredientAr: '', mainIngredientEn: '',
   ingredientsAr: '', ingredientsEn: '', benefitsAr: '', benefitsEn: '', howToUseAr: '', howToUseEn: '',
-  options: [{ size: '', price: '' }], images: [], isFeatured: false, isBestSeller: false, inStock: true,
+  options: [{ label: '', size: '', price: '', image: '', descriptionAr: '', descriptionEn: '', benefitsAr: '', benefitsEn: '' }], images: [], isFeatured: false, isBestSeller: false, inStock: true,
 });
 const fromProduct = (p) => ({
   ...blank(), ...Object.fromEntries(['slug', 'nameAr', 'nameEn', 'descriptionAr', 'descriptionEn', 'mainIngredientAr', 'mainIngredientEn', 'ingredientsAr', 'ingredientsEn', 'howToUseAr', 'howToUseEn'].map((k) => [k, p[k] || ''])),
   category: p.category?._id || p.category || '',
   benefitsAr: (p.benefitsAr || []).join('\n'), benefitsEn: (p.benefitsEn || []).join('\n'),
-  options: p.options.map((o) => ({ _id: o._id, size: o.size || '', price: String(o.priceEGP) })),
+  options: p.options.map((o) => ({
+    _id: o._id, label: o.label || '', size: o.size || '', price: String(o.priceEGP), image: o.image || '',
+    descriptionAr: o.descriptionAr || '', descriptionEn: o.descriptionEn || '',
+    benefitsAr: (o.benefitsAr || []).join('\n'), benefitsEn: (o.benefitsEn || []).join('\n'),
+  })),
   images: p.images || [], isFeatured: !!p.isFeatured, isBestSeller: !!p.isBestSeller, inStock: p.inStock !== false,
 });
 const lines = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -45,6 +49,11 @@ function validate(f, t) {
   });
   f.options.forEach((o, i) => {
     const price = Number(o.price);
+    if ((o.label || '').trim().length > 40) e[`options.${i}.label`] = t('admin.common.tooLong', { n: 40 });
+    if ((o.descriptionAr || '').trim().length > 1200) e[`options.${i}.descriptionAr`] = t('admin.common.tooLong', { n: 1200 });
+    if ((o.descriptionEn || '').trim().length > 1200) e[`options.${i}.descriptionEn`] = t('admin.common.tooLong', { n: 1200 });
+    if ((o.benefitsAr || '').split('\n').some((l) => l.trim().length > 160)) e[`options.${i}.benefitsAr`] = t('admin.common.tooLong', { n: 160 });
+    if ((o.benefitsEn || '').split('\n').some((l) => l.trim().length > 160)) e[`options.${i}.benefitsEn`] = t('admin.common.tooLong', { n: 160 });
     if (o.size.trim().length > 20) e[`options.${i}.size`] = t('admin.common.tooLong', { n: 20 });
     if (o.price.trim() === '' || !Number.isFinite(price) || price <= 0 || price > 100000) e[`options.${i}.priceEGP`] = t('admin.form.priceInvalid');
   });
@@ -58,7 +67,17 @@ const toPayload = (f) => ({
   ingredientsAr: f.ingredientsAr.trim(), ingredientsEn: f.ingredientsEn.trim(),
   benefitsAr: lines(f.benefitsAr), benefitsEn: lines(f.benefitsEn),
   howToUseAr: f.howToUseAr.trim(), howToUseEn: f.howToUseEn.trim(),
-  options: f.options.map((o) => ({ ...(o._id ? { _id: o._id } : {}), size: o.size.trim(), priceEGP: Number(o.price) })),
+  options: f.options.map((o) => ({
+    ...(o._id ? { _id: o._id } : {}),
+    ...((o.label || '').trim() ? { label: o.label.trim() } : {}),
+    size: o.size.trim(),
+    priceEGP: Number(o.price),
+    ...((o.image || '').trim() ? { image: o.image.trim() } : {}),
+    ...((o.descriptionAr || '').trim() ? { descriptionAr: o.descriptionAr.trim() } : {}),
+    ...((o.descriptionEn || '').trim() ? { descriptionEn: o.descriptionEn.trim() } : {}),
+    ...(lines(o.benefitsAr || '').length ? { benefitsAr: lines(o.benefitsAr) } : {}),
+    ...(lines(o.benefitsEn || '').length ? { benefitsEn: lines(o.benefitsEn) } : {}),
+  })),
   images: f.images, isFeatured: f.isFeatured, isBestSeller: f.isBestSeller, inStock: f.inStock,
 });
 
@@ -190,10 +209,16 @@ export default function AdminProductForm() {
             {form.options.map((o, i) => (
               <li key={i} className="flex flex-wrap items-start gap-3" data-testid="option-row">
                 <div className="w-40">
+                  <TextField id={`opt-label-${i}`} label={t('admin.form.variantLabel')} placeholder={t('admin.form.variantLabelPlaceholder')} value={o.label || ''} onChange={(v) => setOption(i, 'label', v)} error={E[`options.${i}.label`]} />
                   <TextField id={`opt-size-${i}`} label={`${t('admin.form.size')} ${i + 1}`} placeholder={t('admin.form.sizePlaceholder')} dir="ltr" value={o.size} onChange={(v) => setOption(i, 'size', v)} error={E[`options.${i}.size`]} />
                 </div>
                 <div className="w-40">
                   <TextField id={`opt-price-${i}`} label={`${t('admin.form.price')} ${i + 1}`} inputMode="decimal" dir="ltr" value={o.price} onChange={(v) => setOption(i, 'price', v)} error={E[`options.${i}.priceEGP`]} />
+                  <TextField id={`opt-image-${i}`} label={t('admin.form.variantImage')} placeholder="/media/..." dir="ltr" value={o.image || ''} onChange={(v) => setOption(i, 'image', v)} />
+                  <TextField id={`opt-descAr-${i}`} label={t('admin.form.variantDescAr')} value={o.descriptionAr || ''} onChange={(v) => setOption(i, 'descriptionAr', v)} error={E[`options.${i}.descriptionAr`]} />
+                  <TextField id={`opt-descEn-${i}`} label={t('admin.form.variantDescEn')} value={o.descriptionEn || ''} onChange={(v) => setOption(i, 'descriptionEn', v)} error={E[`options.${i}.descriptionEn`]} />
+                  <TextField id={`opt-benAr-${i}`} label={t('admin.form.variantBenefitsAr')} value={o.benefitsAr || ''} onChange={(v) => setOption(i, 'benefitsAr', v)} error={E[`options.${i}.benefitsAr`]} />
+                  <TextField id={`opt-benEn-${i}`} label={t('admin.form.variantBenefitsEn')} value={o.benefitsEn || ''} onChange={(v) => setOption(i, 'benefitsEn', v)} error={E[`options.${i}.benefitsEn`]} />
                 </div>
                 {form.options.length > 1 && (
                   <button type="button" className="btn-ghost mt-6 px-3 py-1.5 text-sm" onClick={() => setForm((f) => ({ ...f, options: f.options.filter((_, j) => j !== i) }))}>
@@ -204,7 +229,7 @@ export default function AdminProductForm() {
             ))}
           </ul>
           {form.options.length < 6 ? (
-            <button type="button" className="btn-ghost mt-3" onClick={() => setForm((f) => ({ ...f, options: [...f.options, { size: '', price: '' }] }))}>{t('admin.form.addOption')}</button>
+            <button type="button" className="btn-ghost mt-3" onClick={() => setForm((f) => ({ ...f, options: [...f.options, { label: '', size: '', price: '', image: '', descriptionAr: '', descriptionEn: '', benefitsAr: '', benefitsEn: '' }] }))}>{t('admin.form.addOption')}</button>
           ) : <p className="mt-3 text-sm">{t('admin.form.optionsMax')}</p>}
         </fieldset>
 

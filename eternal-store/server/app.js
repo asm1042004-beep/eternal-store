@@ -31,8 +31,10 @@ app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '7d', index: false, dotfiles: 'ignore' }));
 
+app.use('/media', require('./routes/media'));
+
 app.get('/api/health', (req, res) => res.json({ ok: true }));
-app.get('/api/config', (req, res) => res.json({ whatsappNumber: env.whatsappNumber, currency: 'EGP' }));
+app.get('/api/config', (req, res) => res.json({ whatsappNumber: env.whatsappNumber, contactWhatsappNumber: env.contactWhatsappNumber, currency: 'EGP' }));
 
 app.use('/api', apiLimiter);
 app.use('/api/auth', require('./routes/auth'));

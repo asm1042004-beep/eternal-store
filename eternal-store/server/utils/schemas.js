@@ -3,12 +3,13 @@ const { z } = require('zod');
 const slug = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and hyphens').max(80);
 const text = (max, min = 0) => z.string().trim().min(min).max(max);
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
-// Only images we stored ourselves (local disk), seeded placeholders, or our own Cloudinary copies.
+// Only images we stored ourselves: the /media/<id> rows in the database, legacy local-disk files,
+// and the seeded placeholders. Any outside URL is refused.
 const imagePath = z
   .string()
   .max(400)
   .regex(
-    /^(\/uploads\/(products|placeholders)\/[\w.-]+\.(jpg|png|webp|svg)|https:\/\/res\.cloudinary\.com\/[\w.-]+\/image\/upload\/[\w./-]+\.(jpg|png|webp))$/,
+    /^(\/media\/[a-f\d]{24}|\/uploads\/(products|placeholders)\/[\w.-]+\.(jpg|png|webp|svg))$/i,
     'Invalid image path'
   );
 

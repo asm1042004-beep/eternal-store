@@ -60,19 +60,19 @@ test('product images must be our own paths; unknown category is rejected', async
   assert.equal(noCat.body.details[0].path, 'category');
 });
 
-test('removing an image from a product deletes the uploaded file, not placeholders', async () => {
-  const dir = path.join(__dirname, '..', 'uploads', 'products');
-  fs.mkdirSync(dir, { recursive: true });
-  const f = path.join(dir, 'test-remove-me.png');
-  fs.writeFileSync(f, 'x');
-  const doc = { images: ['/uploads/products/test-remove-me.png', '/uploads/placeholders/oil-bottle.svg'], set(v) { Object.assign(this, v); }, async save() {} };
+test('removing an image from a product deletes the stored image, not placeholders', async () => {
+  const Media = require('../models/Media');
+  const deleted = [];
+  Media.deleteMany = async (q) => { deleted.push(q); return { deletedCount: 1 }; };
+  const gone = 'd'.repeat(24);
+  const doc = { images: [`/media/${gone}`, '/uploads/placeholders/oil-bottle.svg'], set(v) { Object.assign(this, v); }, async save() {} };
   Product.findById = async () => doc;
   Category.exists = async () => ({ _id: ID });
   const body = { slug: 'x', nameAr: 'a', nameEn: 'b', mainIngredientAr: 'a', mainIngredientEn: 'b', options: [{ size: '', priceEGP: 10 }], category: ID, images: ['/uploads/placeholders/oil-bottle.svg'] };
   const r = await call('PUT', `/api/products/${ID}`, body);
   assert.equal(r.status, 200);
-  assert.equal(fs.existsSync(f), false);
-  assert.equal(fs.existsSync(path.join(__dirname, '..', 'uploads', 'placeholders', 'oil-bottle.svg')), true);
+  assert.equal(deleted.length, 1);
+  assert.deepEqual(deleted[0]._id.$in, [gone], 'only the dropped /media image is deleted');
 });
 
 test('admin pages are marked noindex', async () => {

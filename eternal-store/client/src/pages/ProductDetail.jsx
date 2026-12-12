@@ -32,8 +32,12 @@ export default function ProductDetail() {
   const option = p.options.find((o) => o._id === optionId) || p.options[0];
   const multi = p.options.length > 1;
   const images = p.images || [];
+  const hasVariants = p.options.some((o) => o.label);
+  const gallery = option.image && !images.includes(option.image) ? [option.image, ...images] : images;
   const ingredients = L(p, 'ingredients');
-  const benefits = lang === 'ar' ? p.benefitsAr : p.benefitsEn;
+  const optionBenefits = (lang === 'ar' ? option.benefitsAr : option.benefitsEn) || [];
+  const benefits = optionBenefits.length ? optionBenefits : (lang === 'ar' ? p.benefitsAr : p.benefitsEn);
+  const optionDescription = (lang === 'ar' ? option.descriptionAr : option.descriptionEn) || '';
   const number = cfg.data?.whatsappNumber;
 
   return (
@@ -44,11 +48,11 @@ export default function ProductDetail() {
       <div className="grid gap-8 md:grid-cols-2">
         <div role="group" aria-label={t('product.gallery')}>
           <div className="aspect-[4/5] bg-beige/50">
-            {images[imgIdx] && <img src={images[imgIdx]} alt={L(p, 'name')} width="600" height="750" fetchpriority="high" className="h-full w-full object-cover" />}
+            {gallery[imgIdx] && <img src={gallery[imgIdx]} alt={L(p, 'name')} width="600" height="750" fetchpriority="high" className="h-full w-full object-cover" />}
           </div>
-          {images.length > 1 && (
+          {gallery.length > 1 && (
             <ul className="mt-3 flex gap-2">
-              {images.map((src, i) => (
+              {gallery.map((src, i) => (
                 <li key={src}>
                   <button type="button" onClick={() => setImgIdx(i)} aria-label={t('product.image', { n: i + 1 })} aria-current={i === imgIdx} className={`block h-20 w-16 border ${i === imgIdx ? 'border-olive-deep' : 'border-beige'}`}>
                     <img src={src} alt="" width="64" height="80" loading="lazy" className="h-full w-full object-cover" />
@@ -67,14 +71,14 @@ export default function ProductDetail() {
           <div className="mt-4"><ApothecaryLabel product={p} size={option.size || undefined} /></div>
 
           {multi && (
-            <div className="mt-5" role="radiogroup" aria-label={t('product.chooseSize')}>
-              <p className="mb-2 text-sm font-semibold text-olive-deep">{t('product.chooseSize')}</p>
+            <div className="mt-5" role="radiogroup" aria-label={hasVariants ? t('product.chooseVariant') : t('product.chooseSize')}>
+              <p className="mb-2 text-sm font-semibold text-olive-deep">{hasVariants ? t('product.chooseVariant') : t('product.chooseSize')}</p>
               <div className="flex flex-wrap gap-2">
                 {p.options.map((o) => {
                   const on = o._id === option._id;
                   return (
                     <button key={o._id} type="button" role="radio" aria-checked={on} onClick={() => setOptionId(o._id)} className={`border px-4 py-2 font-semibold min-h-[44px] ${on ? 'border-olive-deep bg-olive-deep text-cream' : 'border-olive-deep/60 text-olive-deep hover:bg-beige'}`}>
-                      <bdi>{o.size}</bdi> · <bdi>{o.priceEGP} {t('currency')}</bdi>
+                      <bdi>{o.label || o.size}</bdi> · <bdi>{o.priceEGP} {t('currency')}</bdi>
                     </button>
                   );
                 })}
@@ -99,7 +103,7 @@ export default function ProductDetail() {
           )}
 
           <div className="mt-8 space-y-6">
-            {L(p, 'description') && <Section title={t('product.description')}><p>{L(p, 'description')}</p></Section>}
+            {(optionDescription || L(p, 'description')) && <Section title={t('product.description')}><p>{optionDescription || L(p, 'description')}</p></Section>}
             <Section title={t('product.ingredients')}>
               <p>{ingredients || t('product.noIngredients')}</p>
             </Section>
