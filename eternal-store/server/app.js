@@ -34,13 +34,21 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '7
 app.use('/media', require('./routes/media'));
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
-app.get('/api/config', (req, res) => res.json({ whatsappNumber: env.whatsappNumber, contactWhatsappNumber: env.contactWhatsappNumber, currency: 'EGP' }));
+app.get('/api/config', (req, res) =>
+  res.json({
+    whatsappNumber: env.whatsappNumber,
+    contactWhatsappNumber: env.contactWhatsappNumber,
+    currency: 'EGP',
+    heroImage: env.heroImage,
+  })
+);
 
 app.use('/api', apiLimiter);
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/uploads', require('./routes/uploads'));
+app.use('/api/admin/media', require('./routes/adminMedia'));
 app.use('/api', notFound);
 
 // Share-friendly HTML (title, description, Open Graph). Uses the built client when present.

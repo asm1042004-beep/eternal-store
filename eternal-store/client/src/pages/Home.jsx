@@ -13,19 +13,19 @@ export default function Home() {
   useDocumentTitle(t('titles.home'));
   const catalog = useApi(async (signal) => {
     const [p, c, cfg] = await Promise.all([api.products({ limit: 60 }, signal), api.categories(signal), api.config().catch(() => null)]);
-    return { products: p.products, categories: c.categories, number: cfg?.whatsappNumber };
+    return { products: p.products, categories: c.categories, number: cfg?.whatsappNumber, heroImage: cfg?.heroImage || '' };
   }, 'home');
 
   if (catalog.loading) return <Loading />;
   if (catalog.error) return <ErrorBox onRetry={catalog.reload} />;
 
-  const { products, categories, number } = catalog.data;
+  const { products, categories, number, heroImage } = catalog.data;
   if (!products.length) return <EmptyBox title={t('shop.emptyCatalog')} />;
 
   const featured = products.filter((p) => p.isFeatured);
   const best = products.filter((p) => p.isBestSeller);
   const hero = products.find((p) => p.isFeatured && p.isBestSeller) || featured[0] || products[0];
-  const heroImg = hero.images?.[0];
+  const heroImg = heroImage || hero.images?.[0];
 
   return (
     <div className="space-y-16">
@@ -45,11 +45,19 @@ export default function Home() {
             )}
           </div>
         </div>
-        <Link to={`/product/${hero.slug}`} className="block md:mx-auto md:w-4/5">
+        <Link to={heroImage ? '/shop' : `/product/${hero.slug}`} className="block md:mx-auto md:w-4/5">
           {heroImg && (
-            <img src={heroImg} alt={L(hero, 'name')} width="600" height="750" fetchpriority="high" className="aspect-[4/5] w-full bg-beige/50 object-cover" />
+            <img
+              src={heroImg}
+              alt={heroImage ? t('hero.title') : L(hero, 'name')}
+              width="600"
+              height="750"
+              fetchpriority="high"
+              className="aspect-[4/5] w-full bg-beige/50 object-cover"
+            />
           )}
-          <div className="-mt-6 px-4"><ApothecaryLabel product={hero} compact /></div>
+          {/* A marketing photo already carries the branding, so the apothecary label only sits under a product shot. */}
+          {!heroImage && <div className="-mt-6 px-4"><ApothecaryLabel product={hero} compact /></div>}
         </Link>
       </section>
 

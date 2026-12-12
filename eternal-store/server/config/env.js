@@ -67,6 +67,11 @@ if (contactWhatsappNumber && !/^\d{10,15}$/.test(contactWhatsappNumber)) {
   fail('CONTACT_WHATSAPP_NUMBER must be digits only, 10-15 of them (Egypt: 20 + the number without the leading 0).');
 }
 
+// ---- home hero photo -------------------------------------------------------
+// Optional: a marketing photograph for the home hero (e.g. /media/<id>). When it is unset the hero
+// shows the featured product's own photo, which is the original design.
+const heroImage = (process.env.HERO_IMAGE_URL || '').trim();
+
 // ---- session length --------------------------------------------------------
 const jwtExpiresHours = Number(process.env.JWT_EXPIRES_HOURS) || 8;
 if (process.env.JWT_EXPIRES_HOURS && (!Number.isFinite(Number(process.env.JWT_EXPIRES_HOURS)) || jwtExpiresHours < 1 || jwtExpiresHours > 720)) {
@@ -99,4 +104,5 @@ module.exports = {
   publicUrl,
   whatsappNumber,
   contactWhatsappNumber: contactWhatsappNumber || whatsappNumber,
+  heroImage,
 };
