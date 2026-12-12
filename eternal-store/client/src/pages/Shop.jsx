@@ -14,7 +14,7 @@ const digits = (v) => v.replace(/\D/g, '').slice(0, 6);
 // Local text state that commits to the URL after a pause, and follows the URL when it changes elsewhere.
 function useCommitted(urlValue, commit, clean = (v) => v) {
   const [value, setValue] = useState(urlValue);
-  useEffect(() => setValue(urlValue), [urlValue]);
+  useEffect(() => { setValue(urlValue); }, [urlValue]);
   useEffect(() => {
     if (value === urlValue) return undefined;
     const id = setTimeout(() => commit(value), 350);

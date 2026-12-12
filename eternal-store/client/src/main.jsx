@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { LangProvider } from './context/LangContext';
 import { CartProvider } from './context/CartContext';
 import App from './App';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 import './index.css';
 
 createRoot(document.getElementById('root')).render(
@@ -11,7 +12,9 @@ createRoot(document.getElementById('root')).render(
     <LangProvider>
       <CartProvider>
         <BrowserRouter>
-          <App />
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
         </BrowserRouter>
       </CartProvider>
     </LangProvider>

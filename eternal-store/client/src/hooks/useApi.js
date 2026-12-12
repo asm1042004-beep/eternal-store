@@ -8,10 +8,11 @@ export default function useApi(fn, key, { keepPrevious = false } = {}) {
   useEffect(() => {
     const ac = new AbortController();
     setState((s) => ({ loading: true, data: keepPrevious ? s.data : undefined }));
-    fn(ac.signal)
+    Promise.resolve()
+      .then(() => fn(ac.signal))
       .then((data) => setState({ data, loading: false }))
       .catch((error) => {
-        if (error.name !== 'AbortError') setState({ error, loading: false });
+        if (error && error.name !== 'AbortError') setState({ error, loading: false });
       });
     return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
