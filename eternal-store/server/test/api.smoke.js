@@ -10,7 +10,7 @@ Product.findOne=(q)=>({lean:async()=>q.slug==='argan-oil'?{slug:'argan-oil',name
 const Media=require(path+'models/Media');
 const MEDIA_ID='e'.repeat(24);
 Media.create=async()=>({_id:MEDIA_ID});
-Media.findById=(id)=>({select:()=>({lean:async()=>id===MEDIA_ID?{_id:MEDIA_ID,contentType:'image/webp',data:Buffer.from('webp-bytes')}:null})});
+Media.findById=(id)=>({select:async()=>id===MEDIA_ID?{_id:MEDIA_ID,contentType:'image/webp',data:Buffer.from('webp-bytes')}:null});
 Media.deleteMany=async()=>({deletedCount:0});
 const app=require(path+'app');
 const results=[];const t=(n,ok,x='')=>{results.push((ok?'PASS ':'FAIL ')+n+(x?'  '+x:''));};

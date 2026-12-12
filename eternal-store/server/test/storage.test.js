@@ -25,12 +25,7 @@ Admin.findById = () => ({ select: async () => ({ email: 'a@x.com' }) });
 
 Media.create = async (doc) => { stored.push({ ...doc, _id: MEDIA_ID }); return { _id: MEDIA_ID }; };
 Media.findById = (id) => ({
-  select: () => ({
-    lean: async () => {
-      const hit = stored.find((d) => d._id === id);
-      return hit || null;
-    },
-  }),
+  select: async () => stored.find((d) => d._id === id) || null,
 });
 Media.deleteMany = async (q) => { deleted.push(q); return { deletedCount: 1 }; };
 
