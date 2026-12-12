@@ -122,14 +122,14 @@ export default function Shop() {
         )}
         {list.data && total > 0 && (
           <div className={list.loading ? 'opacity-60' : ''}>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">
-              {list.data.products.map((p, i) => <li key={p._id}><ProductCard product={p} eager={i < 4} /></li>)}
+            <ul className="grid grid-cols-2 items-stretch gap-x-3 gap-y-6 md:grid-cols-4 md:gap-x-4 md:gap-y-8">
+              {list.data.products.map((p, i) => <li key={p._id} className="flex"><ProductCard product={p} eager={i < 4} /></li>)}
             </ul>
             {list.data.pages > 1 && (
-              <nav className="mt-10 flex items-center justify-center gap-4" aria-label="Pagination">
-                <button type="button" className="btn-ghost" disabled={page <= 1} onClick={() => update({ page: page - 1 })}>{t('shop.prev')}</button>
-                <span className="text-sm">{t('shop.page', { p: page, n: list.data.pages })}</span>
-                <button type="button" className="btn-ghost" disabled={page >= list.data.pages} onClick={() => update({ page: page + 1 })}>{t('shop.next')}</button>
+              <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
+                <button type="button" className="pager" disabled={page <= 1} onClick={() => update({ page: page - 1 })}>{t('shop.prev')}</button>
+                <span className="px-1 text-xs text-ink/80">{t('shop.page', { p: page, n: list.data.pages })}</span>
+                <button type="button" className="pager" disabled={page >= list.data.pages} onClick={() => update({ page: page + 1 })}>{t('shop.next')}</button>
               </nav>
             )}
           </div>

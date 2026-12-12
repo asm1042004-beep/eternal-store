@@ -15,4 +15,6 @@
   .btn-ghost { @apply btn bg-transparent text-olive-deep hover:bg-beige; }
   .field { @apply w-full bg-cream border border-olive-deep/60 px-3 py-2.5 min-h-[44px] text-base placeholder:text-ink/60; }
   .rule { @apply border-t border-gold/70; }
+  /* Compact pagination: same height for both buttons, hairline olive border, no bulk. */
+  .pager { @apply inline-flex min-h-[38px] min-w-[64px] items-center justify-center border border-olive-deep/50 px-3 text-sm font-semibold text-olive-deep hover:bg-beige disabled:opacity-40 disabled:hover:bg-transparent; }
 }

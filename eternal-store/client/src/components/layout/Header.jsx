@@ -23,20 +23,20 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-gold/70 bg-cream">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <Link to="/" aria-label="Eternal" className="text-olive-deep">
-          <Wordmark />
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 md:gap-4 md:py-3">
+        <Link to="/" aria-label="Eternal" className="min-w-0 shrink text-olive-deep">
+          <Wordmark className="h-6 sm:h-[30px] md:h-[34px]" />
         </Link>
         <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
           {links.map(([to, key, end]) => (
             <NavLink key={to} to={to} end={end} className={linkCls}>{t(key)}</NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={toggle} className="btn-ghost px-3 py-1.5 text-sm" lang={t('langToggle') === 'English' ? 'en' : 'ar'}>
+        <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+          <button type="button" onClick={toggle} className="btn-ghost px-2 py-1.5 text-xs md:px-3 md:text-sm" lang={t('langToggle') === 'English' ? 'en' : 'ar'}>
             {t('langToggle')}
           </button>
-          <Link to="/cart" className="btn-ghost relative px-2.5" aria-label={count ? t('cart.itemsIn', { n: count }) : t('cart.title')}>
+          <Link to="/cart" className="btn-ghost relative px-2" aria-label={count ? t('cart.itemsIn', { n: count }) : t('cart.title')}>
             <CartIcon />
             {count > 0 && (
               <span data-testid="cart-count" className="absolute -top-2 end-[-6px] min-w-5 rounded-full bg-olive-deep px-1.5 text-center text-xs font-bold leading-5 text-cream">{count}</span>
@@ -44,7 +44,7 @@ export default function Header() {
           </Link>
           <button
             type="button"
-            className="btn-ghost px-2.5 md:hidden"
+            className="btn-ghost px-2 md:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? t('nav.close') : t('nav.menu')}
