@@ -1,0 +1,38 @@
+# Render blueprint for the free plan: one Node web service that builds the client and runs the API.
+# MongoDB Atlas (M0) and Cloudinary are external; paste their values in the Render dashboard.
+services:
+  - type: web
+    name: eternal-store
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      # MongoDB Atlas M0 connection string, e.g. mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/eternal
+      - key: MONGO_URI
+        sync: false
+      # The service's own https URL, e.g. https://eternal-store.onrender.com (no trailing slash).
+      - key: PUBLIC_URL
+        sync: false
+      # Digits only, international format, no + (Egypt: 20 + the number without the leading 0).
+      - key: WHATSAPP_NUMBER
+        sync: false
+      # Read only by `npm run seed` / `npm run admin:reset` (run once from the Render shell).
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Optional but recommended on the free plan: the disk is ephemeral, so uploaded photos vanish
+      # on every restart or deploy unless they live in Cloudinary.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

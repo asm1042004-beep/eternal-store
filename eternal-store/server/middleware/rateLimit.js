@@ -1,0 +1,25 @@
+const { rateLimit } = require('express-rate-limit');
+
+const json = (message) => (req, res) =>
+  res.status(429).json({ error: 'RATE_LIMITED', message });
+
+// Strict: 8 login attempts per 15 minutes per IP (successful logins don't count).
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: json('Too many login attempts. Try again in 15 minutes.'),
+});
+
+// Loose limiter for the whole API.
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 300,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: json('Too many requests. Slow down.'),
+});
+
+module.exports = { loginLimiter, apiLimiter };

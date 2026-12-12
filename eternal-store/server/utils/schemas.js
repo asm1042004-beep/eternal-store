@@ -1,0 +1,90 @@
+const { z } = require('zod');
+
+const slug = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and hyphens').max(80);
+const text = (max, min = 0) => z.string().trim().min(min).max(max);
+const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
+// Only images we stored ourselves (local disk), seeded placeholders, or our own Cloudinary copies.
+const imagePath = z
+  .string()
+  .max(400)
+  .regex(
+    /^(\/uploads\/(products|placeholders)\/[\w.-]+\.(jpg|png|webp|svg)|https:\/\/res\.cloudinary\.com\/[\w.-]+\/image\/upload\/[\w./-]+\.(jpg|png|webp))$/,
+    'Invalid image path'
+  );
+
+const login = z.object({
+  email: z.string().trim().toLowerCase().email().max(120),
+  password: z.string().min(1).max(200),
+});
+
+const category = z.object({
+  slug,
+  nameAr: text(80, 1),
+  nameEn: text(80, 1),
+  descriptionAr: text(400).optional(),
+  descriptionEn: text(400).optional(),
+  order: z.number().int().min(0).max(1000).optional(),
+});
+
+const option = z.object({
+  // Kept when an existing product is edited so a saved product keeps its size ids (carts depend on them).
+  _id: objectId.optional(),
+  size: text(20).optional().default(''),
+  priceEGP: z.number().positive().max(100000),
+});
+
+const product = z.object({
+  slug,
+  nameAr: text(120, 1),
+  nameEn: text(120, 1),
+  descriptionAr: text(1200).optional(),
+  descriptionEn: text(1200).optional(),
+  mainIngredientAr: text(80, 1),
+  mainIngredientEn: text(80, 1),
+  ingredientsAr: text(600).optional(),
+  ingredientsEn: text(600).optional(),
+  benefitsAr: z.array(text(160, 1)).max(8).optional(),
+  benefitsEn: z.array(text(160, 1)).max(8).optional(),
+  howToUseAr: text(800).optional(),
+  howToUseEn: text(800).optional(),
+  options: z.array(option).min(1).max(6),
+  category: objectId,
+  images: z.array(imagePath).max(8).optional(),
+  isFeatured: z.boolean().optional(),
+  isBestSeller: z.boolean().optional(),
+  inStock: z.boolean().optional(),
+});
+
+const productPatchFlags = z
+  .object({ isFeatured: z.boolean(), isBestSeller: z.boolean(), inStock: z.boolean() })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Provide at least one flag');
+
+const productQuery = z.object({
+  search: z.string().trim().max(60).optional(),
+  category: slug.optional(), // category slug
+  minPrice: z.coerce.number().min(0).optional(),
+  maxPrice: z.coerce.number().min(0).optional(),
+  sort: z.enum(['newest', 'price-asc', 'price-desc', 'best']).optional().default('newest'),
+  featured: z.enum(['true', 'false']).optional(),
+  bestSeller: z.enum(['true', 'false']).optional(),
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(60).optional().default(24),
+});
+
+const cartCheck = z.object({
+  items: z
+    .array(
+      z.object({
+        productId: objectId,
+        optionId: objectId,
+        qty: z.number().int().min(1).max(50),
+        // The size the shopper picked. Used only when the option id no longer exists (options re-created or removed).
+        size: z.string().trim().max(20).optional(),
+      })
+    )
+    .min(1)
+    .max(50),
+});
+
+module.exports = { login, category, product, productPatchFlags, productQuery, cartCheck };

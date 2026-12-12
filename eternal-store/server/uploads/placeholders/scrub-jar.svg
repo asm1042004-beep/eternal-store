@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 750" role="img" aria-label="Eternal placeholder">
+<rect width="600" height="750" fill="#F7F1E3"/>
+<rect x="24" y="24" width="552" height="702" fill="none" stroke="#A8863A" stroke-width="1"/>
+<rect x="170" y="280" width="260" height="70" fill="#3B4524"/>
+<rect x="180" y="350" width="240" height="240" fill="#6B7A3A" stroke="#3B4524" stroke-width="3"/>
+<rect x="215" y="405" width="170" height="150" fill="#E5D6B8" stroke="#3B4524" stroke-width="1.5"/>
+<line x1="231" y1="445" x2="369" y2="445" stroke="#A8863A" stroke-width="1"/>
+<line x1="231" y1="495" x2="369" y2="495" stroke="#A8863A" stroke-width="1"/>
+<text x="300" y="690" text-anchor="middle" font-family="Cairo, sans-serif" font-size="22" letter-spacing="8" fill="#6B7A3A">ETERNAL</text>
+</svg>
