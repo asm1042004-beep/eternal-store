@@ -9,9 +9,12 @@ router.get('/:id', async (req, res, next) => {
     if (!mongoose.isValidObjectId(id)) return res.status(404).end();
     const doc = await Media.findById(id).select('+data').lean();
     if (!doc) return res.status(404).end();
+    // res.end, not res.send: send() appends "; charset=utf-8" to the type, and browsers refuse an
+    // image served under nosniff with a charset parameter.
     res.set('Content-Type', doc.contentType || 'application/octet-stream');
+    res.set('Content-Length', String(doc.data.length));
     res.set('Cache-Control', 'public, max-age=31536000, immutable');
-    res.send(doc.data);
+    res.end(doc.data);
   } catch (e) {
     next(e);
   }
