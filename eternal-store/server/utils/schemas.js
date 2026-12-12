@@ -30,6 +30,13 @@ const category = z.object({
 const option = z.object({
   // Kept when an existing product is edited so a saved product keeps its size ids (carts depend on them).
   _id: objectId.optional(),
+  // Optional variant identity: a scent or type name, its own photo and its own copy.
+  label: text(40).optional().default(''),
+  image: z.union([imagePath, z.literal('')]).optional().default(''),
+  descriptionAr: text(1200).optional().default(''),
+  descriptionEn: text(1200).optional().default(''),
+  benefitsAr: z.array(text(160, 1)).max(8).optional().default([]),
+  benefitsEn: z.array(text(160, 1)).max(8).optional().default([]),
   size: text(20).optional().default(''),
   priceEGP: z.number().positive().max(100000),
 });
