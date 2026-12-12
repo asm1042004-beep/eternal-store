@@ -94,7 +94,7 @@ export function resetMock() {
       cats.splice(cats.indexOf(c), 1); return json({ ok: true });
     }
 
-    if (u.pathname === '/api/config') return json({ whatsappNumber: '201055789537' });
+    if (u.pathname === '/api/config') return json({ whatsappNumber: '201556777696' });
     if (u.pathname === '/api/categories') return json({ categories: cats.map((c) => ({ ...c, productCount: products.filter((p) => p.category.slug === c.slug).length })) });
 
     if (u.pathname === '/api/products/validate-cart') {

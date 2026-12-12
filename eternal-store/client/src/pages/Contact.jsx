@@ -4,14 +4,14 @@ import useApi, { useDocumentTitle } from '../hooks/useApi';
 import { Loading, ErrorBox } from '../components/ui/States';
 import { WhatsAppIcon } from '../components/ui/Icons';
 
-// 201055789537 -> 01055789537 (Egyptian local format)
+// 201556777696 -> 01556777696 (Egyptian local format)
 const localFormat = (n) => (n.startsWith('20') ? `0${n.slice(2)}` : `+${n}`);
 
 export default function Contact() {
   const { t } = useLang();
   useDocumentTitle(t('titles.contact'));
   const cfg = useApi(() => api.config(), 'config');
-  const number = cfg.data?.contactWhatsappNumber || cfg.data?.whatsappNumber;
+  const number = cfg.data?.whatsappNumber;
 
   return (
     <div className="max-w-2xl">

@@ -37,7 +37,6 @@ app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.get('/api/config', (req, res) =>
   res.json({
     whatsappNumber: env.whatsappNumber,
-    contactWhatsappNumber: env.contactWhatsappNumber,
     currency: 'EGP',
     heroImage: env.heroImage,
   })

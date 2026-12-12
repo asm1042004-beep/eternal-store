@@ -71,7 +71,7 @@ describe('storefront', () => {
     expect(document.querySelector('p.text-2xl').textContent).toContain('170');
     expect(screen.getByText('متوفر')).toBeTruthy();
     expect(screen.getByText('منتجات قريبة')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /اسأل عن المنتج/ }).href).toContain('wa.me/201055789537');
+    expect(screen.getByRole('link', { name: /اسأل عن المنتج/ }).href).toContain('wa.me/201556777696');
   });
 
   it('product: out of stock + ingredient list + not found', async () => {
@@ -90,6 +90,6 @@ describe('storefront', () => {
     await screen.findByRole('heading', { level: 1, name: 'عن Eternal' });
     cleanup();
     view('/contact');
-    await screen.findByText('01055789537');
+    await screen.findByText('01556777696');
   });
 });

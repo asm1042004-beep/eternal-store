@@ -8,12 +8,12 @@ import { WhatsAppIcon } from '../ui/Icons';
 export default function Footer() {
   const { t } = useLang();
   const { data } = useApi(() => api.config(), 'config');
-  const number = data?.contactWhatsappNumber || data?.whatsappNumber;
+  const number = data?.whatsappNumber;
   return (
     <footer className="mt-20 border-t border-gold/70 bg-olive-deep text-cream">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">
         <div>
-          <Wordmark height={32} />
+          <Wordmark className="text-xl" />
           <p className="mt-3 text-cream/90">{t('tagline')}</p>
         </div>
         <nav aria-label={t('footer.links')}>

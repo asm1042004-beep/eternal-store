@@ -142,7 +142,7 @@ describe('ordering via WhatsApp', () => {
     await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
     expect(validations().length).toBe(before + 1);
     expect(validations().pop().body.items[0]).toEqual({ productId: ROSE()._id, optionId: ROSE().options[1]._id, qty: 2, size: '60ml' });
-    expect(opened.mock.calls[0][0]).toMatch(/^https:\/\/wa\.me\/201055789537\?text=/);
+    expect(opened.mock.calls[0][0]).toMatch(/^https:\/\/wa\.me\/201556777696\?text=/);
     const text = waText();
     expect(text).toContain('أهلًا Eternal');
     expect(text).toContain('1. زيت الروزماري (60ml)');

@@ -59,14 +59,6 @@ if (!isProd && !whatsappLooksValid) {
   warn('WHATSAPP_NUMBER is missing or not 10-15 digits, so the cart cannot send an order.');
 }
 
-// ---- contact page number ---------------------------------------------------
-// Orders and the cart always go to WHATSAPP_NUMBER. The contact page and footer can show a
-// different (personal) number with CONTACT_WHATSAPP_NUMBER; when it is unset they show the same one.
-const contactWhatsappNumber = (process.env.CONTACT_WHATSAPP_NUMBER || '').replace(/\D/g, '');
-if (contactWhatsappNumber && !/^\d{10,15}$/.test(contactWhatsappNumber)) {
-  fail('CONTACT_WHATSAPP_NUMBER must be digits only, 10-15 of them (Egypt: 20 + the number without the leading 0).');
-}
-
 // ---- home hero photo -------------------------------------------------------
 // Optional: a marketing photograph for the home hero (e.g. /media/<id>). When it is unset the hero
 // shows the featured product's own photo, which is the original design.
@@ -103,6 +95,5 @@ module.exports = {
   clientOrigin,
   publicUrl,
   whatsappNumber,
-  contactWhatsappNumber: contactWhatsappNumber || whatsappNumber,
   heroImage,
 };
