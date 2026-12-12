@@ -36,7 +36,7 @@ const SCRUB_USE_EN =
   'Suggested rate: once a week to begin with, then more often depending on your skin and how it tolerates exfoliation.';
 
 function buildProducts() {
-  return [
+  const core = [
     // ---- 1. Camel milk cream: one product, five scents the shopper picks ----
     {
       cat: 'skin-care', image: 'cream-jar.svg', slug: 'camel-milk-cream',
@@ -57,22 +57,6 @@ function buildProducts() {
         { label: 'جاسمين ماسك', size: '125ml', priceEGP: 120 },
       ],
       isFeatured: true, isBestSeller: true,
-    },
-
-    // ---- 2. Argan oil: one size only ----
-    {
-      cat: 'natural-oils', image: 'oil-bottle.svg', slug: 'argan-oil',
-      nameAr: 'زيت الأرجان الطبيعي', nameEn: 'Natural Argan Oil',
-      mainIngredientAr: 'أرجان', mainIngredientEn: 'Argan',
-      ingredientsAr: 'زيت أرجان طبيعي', ingredientsEn: 'Natural argan oil',
-      descriptionAr:
-        'زيت الأرجان الطبيعي من Eternal، المعروف بالذهب السائل، اختيار مميز للعناية بالشعر والبشرة. غني بالأحماض الدهنية ومضادات الأكسدة الطبيعية، ويساعد على ترطيب الشعر وتنعيمه وتحسين لمعانه، كما يساعد على ترطيب البشرة والحفاظ على نعومتها وحيويتها.',
-      descriptionEn:
-        'Natural Argan Oil by Eternal, known as liquid gold, is a considered choice for hair and skin care. Rich in fatty acids and natural antioxidants, it helps moisturize and soften hair and improve its shine, and helps moisturize skin and keep it soft and supple.',
-      benefitsAr: [], benefitsEn: [],
-      howToUseAr: 'ضعي بضع قطرات على الشعر أو البشرة ودلّكيها بلطف.', howToUseEn: 'Apply a few drops to hair or skin and massage gently.',
-      options: [{ size: '30ml', priceEGP: 150 }],
-      isFeatured: true,
     },
 
     // ---- 3. Powder body scrub: one product, two types, each with its own copy ----
@@ -163,6 +147,154 @@ function buildProducts() {
       options: [{ size: '125ml', priceEGP: 199 }],
     },
   ];
+
+  // ---- The eleven oils from his final list: 30 ml and 60 ml, priced separately ----
+  const oils = [
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "argan-oil",
+      nameAr: "زيت الأرجان المغربي", nameEn: "Moroccan Argan Oil",
+      mainIngredientAr: "أرجان", mainIngredientEn: "Argan",
+      ingredientsAr: "أرجان", ingredientsEn: "Argan",
+      descriptionAr: "سر العناية الطبيعية بالشعر والبشرة! يُعرف زيت الأرجان بغناه بالأحماض الدهنية وفيتامين E، ويُعد من أشهر الزيوت المستخدمة في روتين الجمال؛ لمنح الشعر مظهرًا أكثر نعومة ولمعانًا، ومساعدة البشرة على الاحتفاظ برطوبتها.",
+      descriptionEn: "The secret of natural hair and skin care. Argan oil is known for its richness in fatty acids and vitamin E, and is one of the most used oils in a beauty routine: for hair that looks softer and shinier, and for skin that holds on to its moisture.",
+      benefitsAr: ["يساعد على ترطيب البشرة وتقليل الإحساس بالجفاف", "يمنح الشعر مظهرًا أكثر نعومة ولمعانًا", "يساعد على تحسين مظهر الأطراف الجافة", "مناسب للعناية بالأظافر والجلد المحيط بها"],
+      benefitsEn: ["Helps moisturize the skin and reduce the feeling of dryness", "Leaves hair looking softer and shinier", "Helps improve the look of dry ends", "Suitable for nails and the skin around them"],
+      howToUseAr: "للشعر: توضع قطرات قليلة على الأطراف، أو يستخدم كحمام زيت قبل الغسيل. للبشرة: توضع كمية صغيرة على بشرة نظيفة. للأظافر: تدلك قطرات قليلة حول الأظافر.", howToUseEn: "Hair: a few drops on the ends, or as an oil bath before washing. Skin: a small amount on clean skin. Nails: massage a few drops around the nails.",
+      tipAr: "ابدأ بكمية صغيرة للحصول على أفضل استفادة دون إثقال الشعر.", tipEn: "Start with a small amount to get the benefit without weighing hair down.",
+      options: [{ size: '30ml', priceEGP: 150 }], isFeatured: true, isBestSeller: true,
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "rosemary-oil",
+      nameAr: "زيت الروزماري", nameEn: "Rosemary Oil",
+      mainIngredientAr: "روزماري", mainIngredientEn: "Rosemary",
+      ingredientsAr: "روزماري", ingredientsEn: "Rosemary",
+      descriptionAr: "خطوة مميزة في روتين العناية بفروة الرأس والشعر! يشتهر زيت الروزماري باستخدامه في مستحضرات العناية بالشعر، ويدخل في روتينات تدليك فروة الرأس للمساعدة في تحسين مظهر الشعر والعناية بالفروة.",
+      descriptionEn: "A considered step in a scalp and hair routine. Rosemary oil is well known in hair care products and features in scalp massage routines that help improve the look of hair and care for the scalp.",
+      benefitsAr: ["يدخل في روتين العناية بفروة الرأس", "مناسب لتركيبات العناية بالشعر", "يستخدم ضمن روتينات تدليك فروة الرأس بعد تخفيفه", "يتميز برائحته العشبية المعروفة"],
+      benefitsEn: ["Part of a scalp care routine", "Suited to hair care blends", "Used in scalp massage routines once diluted", "Known for its herbal scent"],
+      howToUseAr: "يُخفف بزيت ناقل مثل زيت جوز الهند أو اللوز الحلو قبل وضعه على فروة الرأس. لا يستخدم مركزًا مباشرة على الجلد.", howToUseEn: "Dilute with a carrier oil such as coconut or sweet almond before applying to the scalp. Never use it neat on the skin.",
+      tipAr: "اختبر التركيبة المخففة على منطقة صغيرة من الجلد قبل الاستخدام.", tipEn: "Test the diluted blend on a small patch of skin first.",
+      options: [{ size: '30ml', priceEGP: 120 }, { size: '60ml', priceEGP: 170 }], isFeatured: true, isBestSeller: true,
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "tea-tree-oil",
+      nameAr: "زيت شجرة الشاي", nameEn: "Tea Tree Oil",
+      mainIngredientAr: "شجرة الشاي", mainIngredientEn: "Tea tree",
+      ingredientsAr: "شجرة الشاي", ingredientsEn: "Tea tree",
+      descriptionAr: "العناية بالبشرة تبدأ باختيار المكونات المناسبة! يُعرف زيت شجرة الشاي بخصائصه المميزة، ويُستخدم على نطاق واسع في تركيبات العناية بالبشرة الدهنية والبشرة المعرضة للحبوب، كما يدخل في بعض منتجات العناية بفروة الرأس.",
+      descriptionEn: "Skin care starts with the right ingredients. Tea tree oil is known for its distinct character and is widely used in care blends for oily skin and skin prone to breakouts, and features in some scalp products too.",
+      benefitsAr: ["يدخل في تركيبات العناية بالبشرة الدهنية", "مناسب لروتين العناية بالبشرة المعرضة لظهور الحبوب", "يدخل في بعض تركيبات العناية بفروة الرأس", "يتميز برائحته العشبية القوية والمنعشة"],
+      benefitsEn: ["Used in care blends for oily skin", "Suits a routine for skin prone to breakouts", "Features in some scalp care blends", "Known for its strong, fresh herbal scent"],
+      howToUseAr: "يُخفف بزيت ناقل مناسب قبل الاستخدام الموضعي، ولا يوضع مركزًا مباشرة على البشرة أو فروة الرأس.", howToUseEn: "Dilute with a suitable carrier oil before topical use; never apply it neat to skin or scalp.",
+      tipAr: "تجنب ملامسة العينين، ولا تستخدمه على الجلد المتهيج أو المجروح.", tipEn: "Avoid contact with the eyes, and do not use it on irritated or broken skin.",
+      options: [{ size: '30ml', priceEGP: 110 }, { size: '60ml', priceEGP: 160 }],
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "sweet-almond-oil",
+      nameAr: "زيت اللوز الحلو", nameEn: "Sweet Almond Oil",
+      mainIngredientAr: "لوز حلو", mainIngredientEn: "Sweet almond",
+      ingredientsAr: "لوز حلو", ingredientsEn: "Sweet almond",
+      descriptionAr: "نعومة وترطيب في كل قطرة! زيت اللوز الحلو من الزيوت النباتية المحبوبة في عالم العناية بالبشرة والشعر، بفضل تركيبته الغنية بالأحماض الدهنية وملمسه المناسب للتدليك، مما يجعله خيارًا مميزًا لمنح البشرة ملمسًا ناعمًا والشعر مظهرًا أكثر حيوية.",
+      descriptionEn: "Softness and moisture in every drop. Sweet almond oil is one of the best loved plant oils in skin and hair care, thanks to a blend rich in fatty acids and a texture made for massage, which makes it a considered choice for skin that feels soft and hair that looks more alive.",
+      benefitsAr: ["يساعد على ترطيب البشرة الجافة", "يمنح البشرة ملمسًا ناعمًا ومرنًا", "مناسب لروتين تدليك الجسم", "يساعد على تنعيم الشعر وتقليل مظهر الهيشان"],
+      benefitsEn: ["Helps moisturize dry skin", "Leaves skin feeling soft and supple", "Suits a body massage routine", "Helps soften hair and reduce the look of frizz"],
+      howToUseAr: "للبشرة: يدلك على الجسم بعد الاستحمام. للشعر: يوضع على الأطراف أو يستخدم كحمام زيت قبل الغسيل. للتدليك: يستخدم مباشرة بكمية مناسبة.", howToUseEn: "Skin: massage over the body after a bath. Hair: on the ends or as an oil bath before washing. Massage: use directly in a suitable amount.",
+      tipAr: "يمكن استخدامه كزيت ناقل لتخفيف بعض الزيوت العطرية.", tipEn: "It can be used as a carrier oil to dilute some aromatic oils.",
+      options: [{ size: '30ml', priceEGP: 99 }, { size: '60ml', priceEGP: 130 }],
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "coconut-oil",
+      nameAr: "زيت جوز الهند العضوي", nameEn: "Organic Coconut Oil",
+      mainIngredientAr: "جوز الهند", mainIngredientEn: "Coconut",
+      ingredientsAr: "جوز الهند", ingredientsEn: "Coconut",
+      descriptionAr: "العناية الطبيعية بالشعر الجاف تبدأ من الترطيب والتغذية! يُعد زيت جوز الهند من أشهر الزيوت المستخدمة للعناية بالشعر، وتُظهر الأبحاث قدرته على تقليل فقدان البروتين من الشعر عند استخدامه قبل الغسيل أو بعده.",
+      descriptionEn: "Natural care for dry hair starts with moisture and nourishment. Coconut oil is one of the most used oils in hair care, and research shows it can reduce protein loss from hair whether used before or after washing.",
+      benefitsAr: ["يساعد على تقليل فقدان البروتين من الشعر", "يمنح الشعر الجاف ملمسًا أكثر نعومة", "يساعد على ترطيب المناطق الجافة من الجسم", "مناسب لحمامات الزيت والعناية بالأطراف"],
+      benefitsEn: ["Helps reduce protein loss from hair", "Leaves dry hair feeling softer", "Helps moisturize dry areas of the body", "Suited to oil baths and end care"],
+      howToUseAr: "للشعر: يوضع قبل الاستحمام على الشعر والأطراف، ثم يُغسل جيدًا. للجسم: تدلك كمية مناسبة على المناطق الجافة. للأطراف: تستخدم قطرات قليلة حسب احتياج الشعر.", howToUseEn: "Hair: apply to hair and ends before washing, then rinse well. Body: massage a suitable amount onto dry areas. Ends: a few drops as the hair needs.",
+      tipAr: "ابدأ بكمية قليلة؛ فقد يكون قوامه ثقيلًا على بعض أنواع الشعر.", tipEn: "Start with a little; it can feel heavy on some hair types.",
+      options: [{ size: '30ml', priceEGP: 70 }, { size: '60ml', priceEGP: 99 }],
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "jojoba-oil",
+      nameAr: "زيت الجوجوبا العضوي", nameEn: "Organic Jojoba Oil",
+      mainIngredientAr: "جوجوبا", mainIngredientEn: "Jojoba",
+      ingredientsAr: "جوجوبا", ingredientsEn: "Jojoba",
+      descriptionAr: "توازن طبيعي في روتين العناية بالبشرة والشعر! يتميز زيت الجوجوبا بتركيبته الشمعية السائلة القريبة من بعض مكونات الزيوت الطبيعية الموجودة على سطح البشرة، مما يجعله خيارًا مميزًا في مستحضرات الترطيب والعناية اليومية.",
+      descriptionEn: "Natural balance in a skin and hair routine. Jojoba oil has a liquid wax structure close to some of the natural oils found on the skin surface, which makes it a considered choice in moisturizing and everyday care.",
+      benefitsAr: ["يساعد على ترطيب البشرة", "مناسب لروتين العناية بالبشرة الدهنية والمختلطة حسب تحمل البشرة", "يساعد على تنعيم الشعر وتقليل مظهر الجفاف", "مناسب لتدليك البشرة وفروة الرأس"],
+      benefitsEn: ["Helps moisturize the skin", "Suits a routine for oily and combination skin, as the skin tolerates it", "Helps soften hair and reduce the look of dryness", "Suitable for skin and scalp massage"],
+      howToUseAr: "للبشرة: توضع قطرات قليلة على بشرة نظيفة. للشعر: يستخدم على الأطراف أو ضمن حمام الزيت. للتدليك: يستخدم بكمية مناسبة.", howToUseEn: "Skin: a few drops on clean skin. Hair: on the ends or in an oil bath. Massage: in a suitable amount.",
+      tipAr: "اختبره على منطقة صغيرة أولًا إذا كانت بشرتك معرضة للتحسس.", tipEn: "Test it on a small area first if your skin is sensitive.",
+      options: [{ size: '30ml', priceEGP: 70 }, { size: '60ml', priceEGP: 99 }],
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "olive-oil",
+      nameAr: "زيت الزيتون", nameEn: "Olive Oil",
+      mainIngredientAr: "زيتون", mainIngredientEn: "Olive",
+      ingredientsAr: "زيتون", ingredientsEn: "Olive",
+      descriptionAr: "من الطبيعة إلى روتين العناية! زيت الزيتون غني بالأحماض الدهنية ومركبات مضادة للأكسدة، ويُستخدم تقليديًا في العناية بالشعر والبشرة، خاصة للمساعدة على تنعيم المناطق الجافة ومنحها ملمسًا أكثر مرونة.",
+      descriptionEn: "From nature into a care routine. Olive oil is rich in fatty acids and antioxidant compounds and is used traditionally in hair and skin care, especially to help soften dry areas and give them a more supple feel.",
+      benefitsAr: ["يساعد على ترطيب البشرة الجافة", "يمنح الشعر ملمسًا أكثر نعومة", "مناسب لحمامات الزيت قبل الاستحمام", "يساعد على تنعيم المناطق الخشنة من الجسم"],
+      benefitsEn: ["Helps moisturize dry skin", "Leaves hair feeling softer", "Suited to oil baths before washing", "Helps soften rough areas of the body"],
+      howToUseAr: "للشعر: يوضع على الأطراف أو كحمام زيت قبل الغسيل. للجسم: تدلك كمية قليلة على المناطق الجافة. لليدين والقدمين: يستخدم ضمن روتين الترطيب.", howToUseEn: "Hair: on the ends or as an oil bath before washing. Body: massage a little onto dry areas. Hands and feet: part of a moisturizing routine.",
+      tipAr: "استخدم كمية معتدلة؛ فقوامه أثقل من بعض الزيوت الأخرى.", tipEn: "Use a moderate amount; it is heavier than some other oils.",
+      options: [{ size: '30ml', priceEGP: 70 }, { size: '60ml', priceEGP: 99 }],
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "watercress-oil",
+      nameAr: "زيت الجرجير", nameEn: "Watercress Oil",
+      mainIngredientAr: "جرجير", mainIngredientEn: "Watercress",
+      ingredientsAr: "جرجير", ingredientsEn: "Watercress",
+      descriptionAr: "اختيار مميز لمحبي العناية الطبيعية بالشعر! يشتهر زيت الجرجير في وصفات العناية التقليدية بالشعر، ويُستخدم لتغذية الشعر وتنعيمه وتحسين مظهره، خاصة عند إدخاله في روتين حمامات الزيت المنتظمة.",
+      descriptionEn: "A considered choice for lovers of natural hair care. Watercress oil is well known in traditional hair care, used to nourish, soften and improve the look of hair, especially within a regular oil bath routine.",
+      benefitsAr: ["يساعد على تنعيم الشعر الجاف", "يمنح الشعر مظهرًا أكثر لمعانًا وحيوية", "يدخل في وصفات العناية بالشعر وفروة الرأس", "يساعد على تقليل مظهر الجفاف والهيشان"],
+      benefitsEn: ["Helps soften dry hair", "Leaves hair looking shinier and more alive", "Features in hair and scalp care blends", "Helps reduce the look of dryness and frizz"],
+      howToUseAr: "يوزع على الشعر والأطراف، أو يستخدم كحمام زيت قبل الاستحمام، ثم يُغسل بالشامبو.", howToUseEn: "Spread over hair and ends, or use as an oil bath before a bath, then wash out with shampoo.",
+      tipAr: "الانتظام في روتين العناية المناسب أهم من استخدام كميات كبيرة في المرة الواحدة.", tipEn: "A consistent routine matters more than using large amounts at once.",
+      options: [{ size: '30ml', priceEGP: 80 }, { size: '60ml', priceEGP: 110 }],
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "lavender-oil",
+      nameAr: "زيت اللافندر", nameEn: "Lavender Oil",
+      mainIngredientAr: "لافندر", mainIngredientEn: "Lavender",
+      ingredientsAr: "لافندر", ingredientsEn: "Lavender",
+      descriptionAr: "لحظات من الهدوء تبدأ برائحة اللافندر! يتميز زيت اللافندر برائحته الزهرية الهادئة، ويُعد من أشهر الزيوت العطرية المستخدمة في عالم الاسترخاء والعلاج بالروائح والتركيبات العطرية.",
+      descriptionEn: "Quiet moments that begin with the scent of lavender. Lavender oil has a calm floral note and is one of the best known aromatic oils used for relaxation, in scent work and in fragrance blends.",
+      benefitsAr: ["يساعد على خلق أجواء هادئة ومريحة", "مناسب لروتين الاسترخاء قبل النوم", "يدخل في تركيبات زيوت التدليك والعناية بالجسم", "يستخدم في صناعة العطور والمنتجات العطرية المنزلية", "يضيف لمسة عطرية مميزة لتركيبات العناية بالشعر والبشرة"],
+      benefitsEn: ["Helps create a calm, comfortable atmosphere", "Suits a relaxing routine before sleep", "Features in massage and body care blends", "Used in fragrance and home scent products", "Adds a distinctive note to hair and skin care blends"],
+      howToUseAr: "للفواحة: وفق تعليمات جهاز نشر الزيوت العطرية. للتركيبات: يضاف بتركيز مناسب حسب نوع المنتج. للتدليك: يجب التأكد من ملاءمة التركيز وطريقة التخفيف قبل الاستخدام على الجلد.", howToUseEn: "Diffuser: follow the diffuser instructions. Blends: add at a concentration suited to the product. Massage: check the concentration and dilution before use on skin.",
+      tipAr: "اجعل رائحة اللافندر جزءًا من روتينك المسائي الهادئ.", tipEn: "Make the lavender scent part of a quiet evening routine.",
+      options: [{ size: '30ml', priceEGP: 80 }, { size: '60ml', priceEGP: 110 }],
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "castor-oil",
+      nameAr: "زيت الخروع", nameEn: "Castor Oil",
+      mainIngredientAr: "خروع", mainIngredientEn: "Castor",
+      ingredientsAr: "خروع", ingredientsEn: "Castor",
+      descriptionAr: "قوام غني وعناية مكثفة! يشتهر زيت الخروع بقوامه الكثيف وتركيبته الغنية بحمض الريسينوليك، ويُستخدم في روتين العناية بالشعر والحواجب لترطيبها وتنعيمها وتحسين مظهرها.",
+      descriptionEn: "A rich texture and concentrated care. Castor oil is known for its thick consistency and its ricinoleic acid content, and is used in hair and brow routines to moisturize, soften and improve their look.",
+      benefitsAr: ["يساعد على ترطيب الشعر الجاف", "يمنح الشعر مظهرًا أكثر نعومة", "مناسب للعناية بالحواجب", "يدخل في تركيبات زيوت الشعر والخلطات الطبيعية", "يساعد على تنعيم المناطق الجافة من البشرة"],
+      benefitsEn: ["Helps moisturize dry hair", "Leaves hair looking softer", "Suited to brow care", "Features in hair oil blends and natural mixes", "Helps soften dry areas of the skin"],
+      howToUseAr: "للشعر: يمكن مزجه بزيت أخف مثل اللوز الحلو لتسهيل توزيعه. للحواجب: تستخدم كمية صغيرة جدًا مع تجنب ملامسة العينين. للبشرة: يستخدم بكمية محدودة على منطقة صغيرة.", howToUseEn: "Hair: mix with a lighter oil such as sweet almond to spread it easily. Brows: a very small amount, avoiding the eyes. Skin: a limited amount on a small area.",
+      tipAr: "بسبب قوامه الكثيف، يفضل مزجه بزيت ناقل أخف عند استخدامه على مساحات واسعة.", tipEn: "Because it is thick, mix it with a lighter carrier oil when using it over larger areas.",
+      options: [{ size: '30ml', priceEGP: 60 }, { size: '60ml', priceEGP: 95 }],
+    },
+    {
+      cat: 'natural-oils', image: 'oil-bottle.svg', slug: "saad-oil",
+      nameAr: "زيت السعد", nameEn: "Saad Oil",
+      mainIngredientAr: "سعد", mainIngredientEn: "Cyperus (saad)",
+      ingredientsAr: "سعد", ingredientsEn: "Cyperus (saad)",
+      descriptionAr: "من أشهر الزيوت المستخدمة في وصفات العناية التقليدية بالبشرة بعد إزالة الشعر! يُعرف زيت السعد بمكانته في روتينات العناية بالجسم، ويُستخدم لتدليك البشرة وترطيبها بعد إزالة الشعر.",
+      descriptionEn: "One of the best known oils in traditional skin care after hair removal. Saad oil holds a place in body care routines and is used to massage and moisturize the skin after hair removal.",
+      benefitsAr: ["يساعد على ترطيب البشرة بعد إزالة الشعر", "يمنح الجلد ملمسًا ناعمًا", "يدخل في روتين العناية بالجسم", "مناسب للتدليك والعناية بالمناطق الجافة"],
+      benefitsEn: ["Helps moisturize skin after hair removal", "Leaves skin feeling soft", "Part of a body care routine", "Suited to massage and dry areas"],
+      howToUseAr: "بعد إزالة الشعر وتنظيف البشرة وتجفيفها وهدوء الجلد، توضع كمية مناسبة وتدلك بلطف على البشرة السليمة.", howToUseEn: "After hair removal, once the skin is clean, dry and settled, apply a suitable amount and massage gently onto healthy skin.",
+      tipAr: "لا يستخدم مباشرة على الجلد المتهيج أو المجروح.", tipEn: "Do not use it directly on irritated or broken skin.",
+      options: [{ size: '30ml', priceEGP: 65 }, { size: '60ml', priceEGP: 99 }],
+    },
+  ];
+  return [...oils, ...core];
 }
 
 module.exports = { categories, buildProducts };

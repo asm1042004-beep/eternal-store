@@ -45,18 +45,18 @@ describe('storefront', () => {
 
   it('shop: search is debounced into the URL-driven request; empty state + clear', async () => {
     view('/shop');
-    await screen.findByText('20 منتج');
+    await screen.findByText('15 منتج');
     fireEvent.change(screen.getByLabelText('بحث'), { target: { value: 'zzzz' } });
     await screen.findByText('لا توجد منتجات بهذه الاختيارات', {}, { timeout: 2000 });
     expect(calls.map((c) => c.url).filter((u) => u.startsWith('/api/products?')).pop()).toContain('search=zzzz');
     fireEvent.click(screen.getAllByRole('button', { name: 'مسح الفلاتر' })[0]);
-    await screen.findByText('20 منتج');
+    await screen.findByText('15 منتج');
     expect(screen.getByLabelText('بحث').value).toBe('');
   });
 
   it('shop: category chip sets filter, pagination appears for 20 items', async () => {
     view('/shop');
-    await screen.findByText('20 منتج');
+    await screen.findByText('15 منتج');
     expect(screen.getByText('صفحة 1 من 2')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'العناية بالشعر' }));
     await screen.findByText('2 منتج');
@@ -74,12 +74,12 @@ describe('storefront', () => {
     expect(screen.getByRole('link', { name: /اسأل عن المنتج/ }).href).toContain('wa.me/201055789537');
   });
 
-  it('product: out of stock + missing ingredient list + not found', async () => {
+  it('product: out of stock + ingredient list + not found', async () => {
     view('/product/castor-oil');
     await screen.findAllByText('غير متوفر حاليًا');
     cleanup();
-    view('/product/amrita-hair-blend-fullness');
-    await screen.findByText(/لم تُضف قائمة المكوّنات/);
+    view('/product/amrita-hair-growth');
+    await screen.findByText(/١١ نوعاً من الزيوت الطبيعية/);
     cleanup();
     view('/product/nope');
     await screen.findByText('المنتج غير موجود');

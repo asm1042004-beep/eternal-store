@@ -14,11 +14,11 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 const blank = () => ({
   slug: '', nameAr: '', nameEn: '', category: '', descriptionAr: '', descriptionEn: '', mainIngredientAr: '', mainIngredientEn: '',
-  ingredientsAr: '', ingredientsEn: '', benefitsAr: '', benefitsEn: '', howToUseAr: '', howToUseEn: '',
+  ingredientsAr: '', ingredientsEn: '', benefitsAr: '', benefitsEn: '', howToUseAr: '', howToUseEn: '', tipAr: '', tipEn: '',
   options: [{ label: '', size: '', price: '', image: '', descriptionAr: '', descriptionEn: '', benefitsAr: '', benefitsEn: '' }], images: [], isFeatured: false, isBestSeller: false, inStock: true,
 });
 const fromProduct = (p) => ({
-  ...blank(), ...Object.fromEntries(['slug', 'nameAr', 'nameEn', 'descriptionAr', 'descriptionEn', 'mainIngredientAr', 'mainIngredientEn', 'ingredientsAr', 'ingredientsEn', 'howToUseAr', 'howToUseEn'].map((k) => [k, p[k] || ''])),
+  ...blank(), ...Object.fromEntries(['slug', 'nameAr', 'nameEn', 'descriptionAr', 'descriptionEn', 'mainIngredientAr', 'mainIngredientEn', 'ingredientsAr', 'ingredientsEn', 'howToUseAr', 'howToUseEn', 'tipAr', 'tipEn'].map((k) => [k, p[k] || ''])),
   category: p.category?._id || p.category || '',
   benefitsAr: (p.benefitsAr || []).join('\n'), benefitsEn: (p.benefitsEn || []).join('\n'),
   options: p.options.map((o) => ({
@@ -66,7 +66,7 @@ const toPayload = (f) => ({
   mainIngredientAr: f.mainIngredientAr.trim(), mainIngredientEn: f.mainIngredientEn.trim(),
   ingredientsAr: f.ingredientsAr.trim(), ingredientsEn: f.ingredientsEn.trim(),
   benefitsAr: lines(f.benefitsAr), benefitsEn: lines(f.benefitsEn),
-  howToUseAr: f.howToUseAr.trim(), howToUseEn: f.howToUseEn.trim(),
+  howToUseAr: f.howToUseAr.trim(), howToUseEn: f.howToUseEn.trim(), tipAr: f.tipAr.trim(), tipEn: f.tipEn.trim(),
   options: f.options.map((o) => ({
     ...(o._id ? { _id: o._id } : {}),
     ...((o.label || '').trim() ? { label: o.label.trim() } : {}),
@@ -201,6 +201,8 @@ export default function AdminProductForm() {
           <TextField id="f-benefitsEn" textarea label={t('admin.form.benEn')} value={form.benefitsEn} onChange={set('benefitsEn')} error={E.benefitsEn} dir="ltr" />
           <TextField id="f-howToUseAr" textarea label={t('admin.form.useAr')} value={form.howToUseAr} onChange={set('howToUseAr')} error={E.howToUseAr} dir="rtl" />
           <TextField id="f-howToUseEn" textarea label={t('admin.form.useEn')} value={form.howToUseEn} onChange={set('howToUseEn')} error={E.howToUseEn} dir="ltr" />
+          <TextField id="f-tipAr" label={t('admin.form.tipAr')} value={form.tipAr} onChange={set('tipAr')} error={E.tipAr} dir="rtl" />
+          <TextField id="f-tipEn" label={t('admin.form.tipEn')} value={form.tipEn} onChange={set('tipEn')} error={E.tipEn} />
         </section>
 
         <fieldset className="rule pt-4">

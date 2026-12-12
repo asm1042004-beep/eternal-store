@@ -35,6 +35,8 @@ const productSchema = new mongoose.Schema(
     benefitsEn: { type: [{ type: String, trim: true, maxlength: 160 }], default: [] },
     howToUseAr: bilingual(800),
     howToUseEn: bilingual(800),
+    tipAr: bilingual(300),
+    tipEn: bilingual(300),
     options: {
       type: [optionSchema],
       validate: [(v) => Array.isArray(v) && v.length >= 1 && v.length <= 6, 'A product needs 1 to 6 size/price options'],

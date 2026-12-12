@@ -147,7 +147,7 @@ describe('ordering via WhatsApp', () => {
     expect(text).toContain('أهلًا Eternal');
     expect(text).toContain('1. زيت الروزماري (60ml)');
     expect(text).toContain('2 × 170 EGP = 340 EGP');
-    expect(text).toContain('2. زيت الأرجان (30ml)');
+    expect(text).toContain('2. زيت الأرجان المغربي (30ml)');
     expect(text).toContain('الإجمالي: 490 EGP');
     expect(screen.getByText(/لو واتساب مفتحش/)).toBeTruthy(); // fallback link
   });
@@ -225,8 +225,8 @@ describe('buildOrderMessage', () => {
   it('omits the size when there is none and sums the total', () => {
     const msg = buildOrderMessage({ lang: 'en', s, items: [
       { nameEn: 'Coconut Body Scrub', nameAr: 'x', size: '', priceEGP: 50, qty: 3 },
-      { nameEn: 'Argan Oil', nameAr: 'y', size: '30ml', priceEGP: 150, qty: 1 },
+      { nameEn: 'Moroccan Argan Oil', nameAr: 'y', size: '30ml', priceEGP: 150, qty: 1 },
     ] });
-    expect(msg).toBe('Hi\n\n1. Coconut Body Scrub\n   3 × 50 EGP = 150 EGP\n2. Argan Oil (30ml)\n   1 × 150 EGP = 150 EGP\n\nTotal: 300 EGP\n\nThanks');
+    expect(msg).toBe('Hi\n\n1. Coconut Body Scrub\n   3 × 50 EGP = 150 EGP\n2. Moroccan Argan Oil (30ml)\n   1 × 150 EGP = 150 EGP\n\nTotal: 300 EGP\n\nThanks');
   });
 });

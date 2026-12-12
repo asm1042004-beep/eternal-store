@@ -48,6 +48,8 @@ const product = z.object({
   benefitsEn: z.array(text(160, 1)).max(8).optional(),
   howToUseAr: text(800).optional(),
   howToUseEn: text(800).optional(),
+  tipAr: text(300).optional(),
+  tipEn: text(300).optional(),
   options: z.array(option).min(1).max(6),
   category: objectId,
   images: z.array(imagePath).max(8).optional(),

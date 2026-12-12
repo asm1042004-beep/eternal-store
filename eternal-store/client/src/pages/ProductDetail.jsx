@@ -38,6 +38,7 @@ export default function ProductDetail() {
   const optionBenefits = (lang === 'ar' ? option.benefitsAr : option.benefitsEn) || [];
   const benefits = optionBenefits.length ? optionBenefits : (lang === 'ar' ? p.benefitsAr : p.benefitsEn);
   const optionDescription = (lang === 'ar' ? option.descriptionAr : option.descriptionEn) || '';
+  const tip = lang === 'ar' ? p.tipAr : p.tipEn;
   const number = cfg.data?.whatsappNumber;
 
   return (
@@ -107,6 +108,7 @@ export default function ProductDetail() {
             <Section title={t('product.ingredients')}>
               <p>{ingredients || t('product.noIngredients')}</p>
             </Section>
+            {tip && <Section title={t('product.tip')}><p>{tip}</p></Section>}
             {benefits?.length > 0 && (
               <Section title={t('product.benefits')}>
                 <ul className="list-disc ps-5">{benefits.map((b) => <li key={b}>{b}</li>)}</ul>

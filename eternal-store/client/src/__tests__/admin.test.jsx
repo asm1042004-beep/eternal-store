@@ -68,7 +68,7 @@ describe('admin auth', () => {
     view('/admin/products');
     await screen.findAllByTestId('admin-product-row');
     state.expire = true;
-    fireEvent.click(within(rowFor('Argan Oil')).getByRole('switch', { name: 'In stock' }));
+    fireEvent.click(within(rowFor('Moroccan Argan Oil')).getByRole('switch', { name: 'In stock' }));
     await screen.findByRole('heading', { name: 'Admin sign in' });
   });
 });
@@ -79,7 +79,7 @@ describe('admin products list', () => {
   it('lists all products and filters by name', async () => {
     view('/admin/products');
     await screen.findAllByTestId('admin-product-row');
-    expect(screen.getAllByTestId('admin-product-row')).toHaveLength(20);
+    expect(screen.getAllByTestId('admin-product-row')).toHaveLength(15);
     typeInto('Filter by name or slug', 'argan');
     expect(screen.getAllByTestId('admin-product-row')).toHaveLength(1);
     typeInto('Filter by name or slug', 'zzz');
@@ -89,7 +89,7 @@ describe('admin products list', () => {
   it('toggles flags via PATCH; failure reverts with a message', async () => {
     view('/admin/products');
     await screen.findAllByTestId('admin-product-row');
-    const sw = () => within(rowFor('Argan Oil')).getByRole('switch', { name: 'In stock' });
+    const sw = () => within(rowFor('Moroccan Argan Oil')).getByRole('switch', { name: 'In stock' });
     expect(sw().getAttribute('aria-checked')).toBe('true');
     fireEvent.click(sw());
     await waitFor(() => expect(writes('PATCH', '/api/products/')).toHaveLength(1));
@@ -98,21 +98,21 @@ describe('admin products list', () => {
     expect(bySlug('argan-oil').inStock).toBe(false);
 
     state.flagFail = true;
-    fireEvent.click(within(rowFor('Argan Oil')).getByRole('switch', { name: 'Featured' }));
+    fireEvent.click(within(rowFor('Moroccan Argan Oil')).getByRole('switch', { name: 'Featured' }));
     await screen.findByText('Could not update. The change was reverted.');
-    expect(within(rowFor('Argan Oil')).getByRole('switch', { name: 'Featured' }).getAttribute('aria-checked')).toBe('true');
+    expect(within(rowFor('Moroccan Argan Oil')).getByRole('switch', { name: 'Featured' }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('delete needs confirmation, then removes the row', async () => {
     view('/admin/products');
     await screen.findAllByTestId('admin-product-row');
-    fireEvent.click(within(rowFor('Argan Oil')).getByRole('button', { name: 'Delete Argan Oil' }));
-    fireEvent.click(within(rowFor('Argan Oil')).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(rowFor('Moroccan Argan Oil')).getByRole('button', { name: 'Delete Moroccan Argan Oil' }));
+    fireEvent.click(within(rowFor('Moroccan Argan Oil')).getByRole('button', { name: 'Cancel' }));
     expect(writes('DELETE', '/api/products/')).toHaveLength(0);
-    fireEvent.click(within(rowFor('Argan Oil')).getByRole('button', { name: 'Delete Argan Oil' }));
-    fireEvent.click(within(rowFor('Argan Oil')).getByRole('button', { name: 'Confirm delete' }));
+    fireEvent.click(within(rowFor('Moroccan Argan Oil')).getByRole('button', { name: 'Delete Moroccan Argan Oil' }));
+    fireEvent.click(within(rowFor('Moroccan Argan Oil')).getByRole('button', { name: 'Confirm delete' }));
     await screen.findByText('Product deleted.');
-    expect(screen.getAllByTestId('admin-product-row')).toHaveLength(19);
+    expect(screen.getAllByTestId('admin-product-row')).toHaveLength(14);
     expect(bySlug('argan-oil')).toBeUndefined();
   });
 });
