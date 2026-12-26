@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
+const { newCode, PATTERN } = require('../utils/orderCode');
 const app = require('../app');
 
 const A = 'a'.repeat(24), B = 'b'.repeat(24), O1 = '1'.repeat(24), O2 = '2'.repeat(24), O3 = '3'.repeat(24);
@@ -59,6 +60,18 @@ test('an order records the priced lines, the delivery fee and the grand total', 
   const saved = created.at(-1);
   assert.equal(saved.totalEGP, 400);
   assert.equal(saved.customer.address, '٥ شارع الجمهورية، المنير، مشتول السوق');
+});
+
+test('codes generated in the same second are distinct', () => {
+  // The code is what a customer reads back over the phone, so two orders must never share one,
+  // even when they are placed in the same second on the same day. The route also retries on the
+  // unique index, so a collision can only ever cost one extra attempt.
+  const at = new Date('2026-12-26T10:00:00Z');
+  const codes = Array.from({ length: 8 }, () => newCode(at));
+  codes.forEach((c) => assert.match(c, PATTERN));
+  assert.ok(codes.every((c) => c.startsWith('ET-261226-')), 'the date part must follow the order date');
+  // 32^4 codes per day, so a repeat inside a single day's burst would be a broken generator, not luck.
+  assert.equal(new Set(codes).size, codes.length, `duplicate code in ${codes.join(', ')}`);
 });
 
 test('the delivery fee follows the governorate', async () => {

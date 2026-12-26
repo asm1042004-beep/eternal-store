@@ -8,11 +8,7 @@ const { priceCart } = require('../utils/cartLines');
 const { findGovernorate, shippingFee, listGovernorates } = require('../config/shipping');
 const { orderLimiter } = require('../middleware/rateLimit');
 
-// ET-261226-8F3K: readable over the phone and unique. Crockford-ish alphabet, no vowels, no 0/O/1/I.
-const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const codeBody = (n) => Array.from({ length: n }, () => ALPHABET[crypto.randomInt(ALPHABET.length)]).join('');
-const datePart = (d = new Date()) => [String(d.getFullYear()).slice(2), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('');
-const newCode = () => `ET-${datePart()}-${codeBody(4)}`;
+const { newCode } = require('../utils/orderCode');
 
 // What the storefront gets back: enough to show the receipt and to build the WhatsApp message.
 const forClient = (o) => ({
