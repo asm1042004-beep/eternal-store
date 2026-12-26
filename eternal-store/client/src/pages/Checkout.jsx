@@ -178,6 +178,7 @@ export default function Checkout() {
         s: {
           hello: t('orderMsg.hello'), subtotal: t('orderMsg.subtotal'), shipping: t('orderMsg.shipping'), total: t('orderMsg.total'),
           shippingTbd: t('orderMsg.shippingTbd'), shippingIncluded: t('orderMsg.shippingIncluded'),
+          totalBeforeShipping: t('orderMsg.totalBeforeShipping'),
           name: t('orderMsg.name'), phone: t('orderMsg.phone'), phone2: t('orderMsg.phone2'), governorate: t('orderMsg.governorate'),
           address: t('orderMsg.address'), notes: t('orderMsg.notes'), bye: t('orderMsg.bye'), currency: t('currency'),
         },

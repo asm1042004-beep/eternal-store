@@ -38,8 +38,9 @@ export function buildOrderMessage({ lang, code, items, subtotalEGP, shippingEGP,
     shippingEGP == null
       ? `${s.shipping.replace('{gov}', gov)}: ${s.shippingTbd}`
       : `${s.shipping.replace('{gov}', gov)}: ${money(shippingEGP)}`,
+    // The label itself says what the number is, so nobody reads a subtotal as a final total.
     shippingEGP == null
-      ? `${s.total}: ${money(totalEGP)} (${s.totalBeforeShipping || s.shippingTbd})`
+      ? `${s.totalBeforeShipping || s.total}: ${money(totalEGP)}`
       : `${s.total}: ${money(totalEGP)} (${s.shippingIncluded})`,
     '',
     ...details,

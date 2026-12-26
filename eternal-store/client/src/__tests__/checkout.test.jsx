@@ -172,7 +172,7 @@ describe('checkout', () => {
     await waitFor(() => expect(opened).toHaveBeenCalled());
     const text = waText();
     expect(text).toContain('الشحن (مطروح): يُحدَّد عند التأكيد');
-    expect(text).toContain('الإجمالي: 340 EGP');
+    expect(text).toContain('الإجمالي قبل الشحن: 340 EGP');
   });
 
   it('the delivery number is second, with its delivery-only hint, and the second number is optional', async () => {
