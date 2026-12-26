@@ -171,6 +171,11 @@ export function resetMock() {
     if (mo) {
       const o = orders.find((x) => x._id === mo[1]);
       if (!o) return json({ error: 'NOT_FOUND', message: 'Order not found' }, 404);
+      if (!mo[2] && method === 'DELETE') {
+        const i = orders.indexOf(o);
+        orders.splice(i, 1);
+        return json({ ok: true, code: o.code });
+      }
       if (mo[2] && method === 'PATCH') {
         if (state.statusFail) return json({ error: 'SERVER_ERROR', message: 'x' }, 500);
         o.status = body.status;

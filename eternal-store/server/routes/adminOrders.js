@@ -56,6 +56,19 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
+// Removing an order is permanent and only ever done by hand from the admin panel (a test order, a
+// duplicate, a cancellation the shop does not want to keep). The panel asks before calling this.
+router.delete('/:id', async (req, res, next) => {
+  try {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid id' });
+    const order = await Order.findByIdAndDelete(req.params.id).lean();
+    if (!order) return res.status(404).json({ error: 'NOT_FOUND', message: 'Order not found' });
+    res.json({ ok: true, code: order.code });
+  } catch (e) {
+    next(e);
+  }
+});
+
 router.patch('/:id/status', validate(S.orderStatus), async (req, res, next) => {
   try {
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid id' });

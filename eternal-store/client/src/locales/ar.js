@@ -140,6 +140,7 @@ export default {
       open: 'فتح الطلب', back: 'العودة إلى الطلبات', notFound: 'الطلب غير موجود',
       updateStatus: 'حالة الطلب', statusSaved: 'تم تحديث حالة الطلب.', statusFail: 'تعذّر تحديث حالة الطلب.',
       whatsapp: 'واتساب العميل', waMsg: 'أهلًا {name}، بخصوص طلبك رقم {code} من Eternal.',
+      deleted: 'تم حذف الطلب.', deleteFail: 'تعذّر حذف الطلب. حاول مرة أخرى.',
     },
     products: {
       title: 'المنتجات', new: 'منتج جديد', filter: 'ابحث بالاسم أو الرابط', empty: 'لا توجد منتجات بعد.', noMatch: 'لا توجد منتجات مطابقة.', count: '{n} منتج',

@@ -86,6 +86,7 @@ export const adminApi = {
   orders: (params, signal) => request(`/api/admin/orders${qs(params)}`, signal),
   order: (id, signal) => request(`/api/admin/orders/${encodeURIComponent(id)}`, signal),
   setOrderStatus: (id, status) => json('PATCH', `/api/admin/orders/${id}/status`, { status }),
+  deleteOrder: (id) => json('DELETE', `/api/admin/orders/${id}`),
   shippingSettings: (signal) => request('/api/admin/settings/shipping', signal),
   saveShippingSettings: (rates) => json('PUT', '/api/admin/settings/shipping', { rates }),
   saveCategory: (id, body) => (id ? json('PUT', `/api/categories/${id}`, body) : json('POST', '/api/categories', body)),

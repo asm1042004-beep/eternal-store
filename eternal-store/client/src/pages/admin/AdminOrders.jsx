@@ -37,6 +37,9 @@ export default function AdminOrders() {
   const page = Math.max(1, parseInt(sp.get('page'), 10) || 1);
   const [q, setQ] = useState(sp.get('q') || '');
   const [search, setSearch] = useState(sp.get('q') || '');
+  const [confirmId, setConfirmId] = useState(null); // the order the panel is asking about
+  const [busyId, setBusyId] = useState(null);
+  const [flash, setFlash] = useState(null);
 
   const params = useMemo(() => ({ status, q: search, page, limit: PAGE_SIZE }), [status, search, page]);
   const res = useApi((s) => adminApi.orders(params, s), JSON.stringify(params), { keepPrevious: true });
@@ -65,6 +68,22 @@ export default function AdminOrders() {
     if (p <= 1) next.delete('page');
     else next.set('page', String(p));
     setSp(next, { replace: true });
+  };
+
+  const remove = async (id) => {
+    setBusyId(id);
+    setFlash(null);
+    try {
+      await adminApi.deleteOrder(id);
+      setConfirmId(null);
+      setFlash({ type: 'ok', text: t('admin.orders.deleted') });
+      res.reload();
+    } catch (err) {
+      if (err.status === 401) return;
+      setFlash({ type: 'error', text: t('admin.orders.deleteFail') });
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const counts = res.data?.counts;
@@ -97,6 +116,13 @@ export default function AdminOrders() {
         <button type="submit" className="btn-ghost">{t('shop.searchLabel')}</button>
       </form>
 
+      {flash && (
+        <p role={flash.type === 'error' ? 'alert' : 'status'}
+          className={`mt-4 border p-3 font-semibold ${flash.type === 'error' ? 'border-ink bg-beige' : 'border-olive-deep bg-cream'}`}>
+          {flash.text}
+        </p>
+      )}
+
       {res.loading && !res.data && <Loading />}
       {res.error && <ErrorBox onRetry={res.reload} />}
       {res.data && orders.length === 0 && (
@@ -106,8 +132,8 @@ export default function AdminOrders() {
       {orders.length > 0 && (
         <ul className="mt-5">
           {orders.map((o) => (
-            <li key={o._id} className="rule py-3" data-testid="admin-order-row">
-              <Link to={`/admin/orders/${o._id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 hover:bg-beige/40">
+            <li key={o._id} className="rule flex flex-wrap items-center gap-3 py-3" data-testid="admin-order-row">
+              <Link to={`/admin/orders/${o._id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 hover:bg-beige/40">
                 <span className="font-bold text-olive-deep" dir="ltr">{o.code}</span>
                 <StatusBadge status={o.status} t={t} />
                 <span className="min-w-0 flex-1 basis-40">
@@ -120,6 +146,23 @@ export default function AdminOrders() {
                 <span className="font-bold"><bdi>{o.totalEGP} {t('currency')}</bdi></span>
                 <ArrowIcon width={16} height={16} className="text-olive-deep" />
               </Link>
+              {confirmId === o._id ? (
+                <span className="flex items-center gap-2">
+                  <button type="button" onClick={() => remove(o._id)} disabled={busyId === o._id}
+                    className="min-h-[40px] border border-ink bg-ink px-2 py-1 text-xs font-semibold text-cream disabled:opacity-60">
+                    {t('admin.common.confirmDelete')}
+                  </button>
+                  <button type="button" onClick={() => setConfirmId(null)} className="min-h-[40px] px-2 text-xs font-semibold text-olive-deep underline underline-offset-4">
+                    {t('admin.common.cancel')}
+                  </button>
+                </span>
+              ) : (
+                <button type="button" onClick={() => setConfirmId(o._id)}
+                  aria-label={`${t('admin.common.delete')} ${o.code}`}
+                  className="min-h-[40px] px-2 text-xs font-semibold text-ink/70 underline underline-offset-4 hover:text-ink">
+                  {t('admin.common.delete')}
+                </button>
+              )}
             </li>
           ))}
         </ul>

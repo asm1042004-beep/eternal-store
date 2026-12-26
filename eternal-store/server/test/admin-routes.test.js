@@ -26,7 +26,7 @@ test.after(() => srv.close());
 const call = (method, url, body, auth = true) => fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(auth ? { cookie } : {}) }, body: body && JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
 
 test('every admin write route requires the session cookie', async () => {
-  for (const [m, u] of [['POST', '/api/products'], ['PUT', `/api/products/${ID}`], ['PATCH', `/api/products/${ID}/flags`], ['DELETE', `/api/products/${ID}`], ['POST', '/api/categories'], ['PUT', `/api/categories/${ID}`], ['DELETE', `/api/categories/${ID}`], ['POST', '/api/uploads'], ['PUT', '/api/admin/settings/shipping']]) {
+  for (const [m, u] of [['POST', '/api/products'], ['PUT', `/api/products/${ID}`], ['PATCH', `/api/products/${ID}/flags`], ['DELETE', `/api/products/${ID}`], ['POST', '/api/categories'], ['PUT', `/api/categories/${ID}`], ['DELETE', `/api/categories/${ID}`], ['POST', '/api/uploads'], ['PUT', '/api/admin/settings/shipping'], ['DELETE', `/api/admin/orders/${ID}`]]) {
     assert.equal((await call(m, u, {}, false)).status, 401, `${m} ${u}`);
   }
 });
@@ -104,4 +104,26 @@ test('the delivery rate table saves from the admin panel and refuses nonsense', 
   assert.equal((await call('PUT', '/api/admin/settings/shipping', { rates: { cairo: -5 } })).status, 400);
   assert.equal((await call('PUT', '/api/admin/settings/shipping', { rates: { cairo: 'free' } })).status, 400);
   clearCache();
+});
+
+test('deleting an order removes it, and an unknown id is a 404', async () => {
+  const Order = require('../models/Order');
+  const removed = [];
+  Order.findByIdAndDelete = (id) => ({
+    lean: async () => {
+      if (id !== ID) return null;
+      removed.push(id);
+      return { _id: id, code: 'ET-261226-R8D5' };
+    },
+  });
+  const r = await call('DELETE', `/api/admin/orders/${ID}`);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.code, 'ET-261226-R8D5');
+  assert.deepEqual(removed, [ID]);
+
+  const missing = await call('DELETE', `/api/admin/orders/${'b'.repeat(24)}`);
+  assert.equal(missing.status, 404);
+
+  const bad = await call('DELETE', '/api/admin/orders/not-an-id');
+  assert.equal(bad.status, 400);
 });

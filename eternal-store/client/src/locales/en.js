@@ -140,6 +140,7 @@ export default {
       open: 'Open order', back: 'Back to orders', notFound: 'Order not found',
       updateStatus: 'Order status', statusSaved: 'Order status updated.', statusFail: 'Could not update the status.',
       whatsapp: 'WhatsApp the customer', waMsg: 'Hello {name}, about your order {code} from Eternal.',
+      deleted: 'Order deleted.', deleteFail: 'Could not delete the order. Please try again.',
     },
     products: {
       title: 'Products', new: 'New product', filter: 'Filter by name or slug', empty: 'No products yet.', noMatch: 'No products match.', count: '{n} products',

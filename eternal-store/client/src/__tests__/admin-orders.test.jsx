@@ -96,4 +96,23 @@ describe('admin orders', () => {
     view('/admin/orders');
     await screen.findByRole('heading', { name: 'Admin sign in' });
   });
+
+  it('asks before deleting an order, then removes it', async () => {
+    seedOrder();
+    view('/admin/orders');
+    await screen.findByText('ET-261226-8F3K');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete ET-261226-8F3K' }));
+    // nothing is deleted until the confirmation is accepted
+    expect(orders).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Confirm delete' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(orders).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete ET-261226-8F3K' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+    await waitFor(() => expect(orders).toHaveLength(0));
+    await screen.findByText('Order deleted.');
+  });
 });
