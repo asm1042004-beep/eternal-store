@@ -1,18 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react';
 import { view, resetMock, state, calls, storedCart, seedCart, line, bySlug } from './helpers';
-import { buildOrderMessage } from '../utils/orderMessage';
 
-let opened;
 beforeEach(() => {
   cleanup(); resetMock();
-  opened = vi.fn(() => ({ opener: {} }));
-  window.open = opened;
+  window.open = vi.fn(() => ({ opener: {} }));
 });
 
 const badge = () => screen.queryByTestId('cart-count')?.textContent;
 const validations = () => calls.filter((c) => c.url === '/api/products/validate-cart');
-const waText = () => decodeURIComponent(opened.mock.calls[0][0].split('?text=')[1]);
 const ROSE = () => bySlug('rosemary-oil');
 
 describe('adding to cart', () => {
@@ -57,6 +53,18 @@ describe('adding to cart', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /أضف للسلة|أُضيف للسلة/ })[0]);
     expect(storedCart()[0].qty).toBe(2);
     expect(badge()).toBe('2');
+  });
+
+  it('detail page: the quantity picked is what lands in the cart', async () => {
+    view('/product/rosemary-oil');
+    await screen.findByRole('heading', { level: 1, name: 'زيت الروزماري' });
+    const plus = screen.getAllByRole('button', { name: 'زيادة الكمية' })[0];
+    fireEvent.click(plus);
+    fireEvent.click(plus);
+    expect(screen.getByTestId('product-qty').textContent).toBe('3');
+    fireEvent.click(screen.getAllByRole('button', { name: 'أضف للسلة' })[0]);
+    expect(storedCart()[0].qty).toBe(3);
+    expect(badge()).toBe('3');
   });
 
   it('cart survives a reload; corrupted storage is ignored', async () => {
@@ -112,121 +120,31 @@ describe('cart page', () => {
     view('/cart');
     await screen.findAllByTestId('cart-row');
     expect(screen.queryByText(/لم يعد متاحًا/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'اطلب عبر واتساب' }));
-    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
-    expect(waText()).toContain('1. زيت الروزماري (60ml)');
-    expect(waText()).toContain('1 × 170 EGP = 170 EGP');
+    expect(screen.getByRole('link', { name: /متابعة الطلب/ })).toBeTruthy();
   });
 
-  it('item already out of stock blocks ordering until removed', async () => {
-    seedCart([line('castor-oil', '30ml'), line('argan-oil', '30ml')]);
-    view('/cart');
-    await screen.findAllByTestId('cart-row');
-    const order = screen.getByRole('button', { name: 'اطلب عبر واتساب' });
-    expect(order.disabled).toBe(true);
-    expect(screen.getByText(/احذف المنتجات غير المتاحة/)).toBeTruthy();
-    fireEvent.click(within(screen.getAllByTestId('cart-row')[0]).getByRole('button', { name: 'إزالة' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'اطلب عبر واتساب' }).disabled).toBe(false));
-    fireEvent.click(screen.getByRole('button', { name: 'اطلب عبر واتساب' }));
-    await waitFor(() => expect(opened).toHaveBeenCalled());
-  });
-});
-
-describe('ordering via WhatsApp', () => {
-  it('rechecks with the server, then opens a prefilled message (Arabic)', async () => {
-    seedCart([line('rosemary-oil', '60ml', 2), line('argan-oil', '30ml', 1)]);
-    view('/cart');
-    await screen.findAllByTestId('cart-row');
-    const before = validations().length;
-    fireEvent.click(screen.getByRole('button', { name: 'اطلب عبر واتساب' }));
-    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
-    expect(validations().length).toBe(before + 1);
-    expect(validations().pop().body.items[0]).toEqual({ productId: ROSE()._id, optionId: ROSE().options[1]._id, qty: 2, size: '60ml' });
-    expect(opened.mock.calls[0][0]).toMatch(/^https:\/\/wa\.me\/201556777696\?text=/);
-    const text = waText();
-    expect(text).toContain('أهلًا Eternal');
-    expect(text).toContain('1. زيت الروزماري (60ml)');
-    expect(text).toContain('2 × 170 EGP = 340 EGP');
-    expect(text).toContain('2. زيت الأرجان المغربي (30ml)');
-    expect(text).toContain('الإجمالي: 490 EGP');
-    expect(screen.getByText(/لو واتساب مفتحش/)).toBeTruthy(); // fallback link
-  });
-
-  it('message follows the active language (English)', async () => {
-    seedCart([line('rosemary-oil', '30ml', 1)]);
-    view('/cart');
-    await screen.findAllByTestId('cart-row');
-    fireEvent.click(screen.getByRole('button', { name: 'English' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Order via WhatsApp' }));
-    await waitFor(() => expect(opened).toHaveBeenCalled());
-    const text = waText();
-    expect(text).toContain('Hello Eternal');
-    expect(text).toContain('1. Rosemary Oil (30ml)');
-    expect(text).toContain('Total: 120 EGP');
-  });
-
-  it('price changed on the server: shows it, does NOT open WhatsApp, second press sends new price', async () => {
-    seedCart([line('rosemary-oil', '60ml', 2)]);
-    view('/cart');
-    await screen.findAllByTestId('cart-row');
-    state.price[ROSE().options[1]._id] = 190;
-    fireEvent.click(screen.getByRole('button', { name: 'اطلب عبر واتساب' }));
-    await screen.findByText(/لم يُرسل الطلب بعد/);
-    expect(opened).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert').textContent).toContain('من 170 إلى 190');
-    expect(screen.getByTestId('cart-total').textContent).toContain('380');
-    fireEvent.click(screen.getByRole('button', { name: 'اطلب عبر واتساب' }));
-    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
-    expect(waText()).toContain('2 × 190 EGP = 380 EGP');
-  });
-
-  it('price already changed since the item was added: notice on load, no WhatsApp', async () => {
+  it('price moved since the item was added: the notice appears once and the cart shows the new price', async () => {
     seedCart([line('rosemary-oil', '30ml', 1, 100)]);
     view('/cart');
     await screen.findByText(/تم تحديث الأسعار/);
-    expect(opened).not.toHaveBeenCalled();
     expect(storedCart()[0].price).toBe(120); // remembered, so the notice appears once
   });
 
-  it('item goes out of stock before ordering: blocked, nothing opened', async () => {
-    seedCart([line('rosemary-oil', '30ml', 1), line('argan-oil', '30ml', 1)]);
+  it('an unavailable item blocks the order until it is removed', async () => {
+    seedCart([line('castor-oil', '30ml'), line('argan-oil', '30ml')]);
     view('/cart');
     await screen.findAllByTestId('cart-row');
-    state.stock['argan-oil'] = false;
-    fireEvent.click(screen.getByRole('button', { name: 'اطلب عبر واتساب' }));
-    await screen.findByText(/احذف المنتجات غير المتاحة/);
-    expect(opened).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'اطلب عبر واتساب' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: /متابعة الطلب/ }).disabled).toBe(true);
+    expect(screen.getByText(/احذف المنتجات غير المتاحة/)).toBeTruthy();
+    fireEvent.click(within(screen.getAllByTestId('cart-row')[0]).getByRole('button', { name: 'إزالة' }));
+    await waitFor(() => expect(screen.getByRole('link', { name: /متابعة الطلب/ })).toBeTruthy());
   });
 
-  it('product deleted on the server is treated as unavailable', async () => {
-    seedCart([line('rosemary-oil', '30ml', 1)]);
+  it('rechecks prices with the server when the cart opens', async () => {
+    seedCart([line('rosemary-oil', '60ml', 2)]);
     view('/cart');
     await screen.findAllByTestId('cart-row');
-    state.gone.add('rosemary-oil');
-    fireEvent.click(screen.getByRole('button', { name: 'اطلب عبر واتساب' }));
-    expect((await screen.findAllByText('منتج لم يعد متاحًا')).length).toBeGreaterThan(0);
-    expect(opened).not.toHaveBeenCalled();
-  });
-
-  it('if the recheck fails, WhatsApp is not opened', async () => {
-    seedCart([line('rosemary-oil', '30ml', 1)]);
-    view('/cart');
-    await screen.findAllByTestId('cart-row');
-    state.failValidate = true;
-    fireEvent.click(screen.getByRole('button', { name: 'اطلب عبر واتساب' }));
-    await screen.findByText('تعذّر التحقق من السلة. حاول مرة أخرى.');
-    expect(opened).not.toHaveBeenCalled();
-  });
-});
-
-describe('buildOrderMessage', () => {
-  const s = { hello: 'Hi', total: 'Total', bye: 'Thanks', currency: 'EGP' };
-  it('omits the size when there is none and sums the total', () => {
-    const msg = buildOrderMessage({ lang: 'en', s, items: [
-      { nameEn: 'Coconut Body Scrub', nameAr: 'x', size: '', priceEGP: 50, qty: 3 },
-      { nameEn: 'Moroccan Argan Oil', nameAr: 'y', size: '30ml', priceEGP: 150, qty: 1 },
-    ] });
-    expect(msg).toBe('Hi\n\n1. Coconut Body Scrub\n   3 × 50 EGP = 150 EGP\n2. Moroccan Argan Oil (30ml)\n   1 × 150 EGP = 150 EGP\n\nTotal: 300 EGP\n\nThanks');
+    expect(validations().length).toBeGreaterThan(0);
+    expect(validations().pop().body.items[0]).toEqual({ productId: ROSE()._id, optionId: ROSE().options[1]._id, qty: 2, size: '60ml' });
   });
 });

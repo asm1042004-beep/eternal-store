@@ -3,7 +3,6 @@ import { useLang } from '../context/LangContext';
 import { api, waLink } from '../api/client';
 import useApi, { useDocumentTitle } from '../hooks/useApi';
 import ProductCard from '../components/product/ProductCard';
-import ApothecaryLabel from '../components/product/ApothecaryLabel';
 import Price from '../components/ui/Price';
 import { Loading, ErrorBox, EmptyBox } from '../components/ui/States';
 import { ArrowIcon, WhatsAppIcon } from '../components/ui/Icons';
@@ -13,52 +12,47 @@ export default function Home() {
   useDocumentTitle(t('titles.home'));
   const catalog = useApi(async (signal) => {
     const [p, c, cfg] = await Promise.all([api.products({ limit: 60 }, signal), api.categories(signal), api.config().catch(() => null)]);
-    return { products: p.products, categories: c.categories, number: cfg?.whatsappNumber, heroImage: cfg?.heroImage || '' };
+    return { products: p.products, categories: c.categories, number: cfg?.whatsappNumber };
   }, 'home');
 
   if (catalog.loading) return <Loading />;
   if (catalog.error) return <ErrorBox onRetry={catalog.reload} />;
 
-  const { products, categories, number, heroImage } = catalog.data;
+  const { products, categories, number } = catalog.data;
   if (!products.length) return <EmptyBox title={t('shop.emptyCatalog')} />;
 
   const featured = products.filter((p) => p.isFeatured);
   const best = products.filter((p) => p.isBestSeller);
-  const hero = products.find((p) => p.isFeatured && p.isBestSeller) || featured[0] || products[0];
-  const heroImg = heroImage || hero.images?.[0];
 
   return (
     <div className="space-y-16">
-      {/* Hero: one product photograph, its label beneath */}
-      <section className="grid items-center gap-8 md:grid-cols-2">
-        <div>
-          <h1 className={`${lang === 'ar' ? 'font-display text-5xl leading-[1.5] md:text-6xl' : 'text-4xl font-bold leading-tight md:text-5xl'} text-olive-deep`}>
-            {t('hero.title')}
-          </h1>
-          <p className="mt-4 max-w-md text-lg text-ink/90">{t('hero.body')}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/shop" className="btn-primary">{t('hero.shop')} <ArrowIcon /></Link>
-            {number && (
-              <a href={waLink(number, t('contact.waMsg'))} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-                <WhatsAppIcon /> {t('hero.ask')}
-              </a>
-            )}
-          </div>
-        </div>
-        <Link to={heroImage ? '/shop' : `/product/${hero.slug}`} className="block md:mx-auto md:w-4/5">
-          {heroImg && (
-            <img
-              src={heroImg}
-              alt={heroImage ? t('hero.title') : L(hero, 'name')}
-              width="600"
-              height="750"
-              fetchpriority="high"
-              className="aspect-[4/5] w-full bg-beige/50 object-cover"
-            />
+      {/* Hero: the brand statement, set in the display face. No borrowed artwork. */}
+      <section aria-labelledby="hero-title" className="border-y border-gold/40 py-12 text-center md:py-16">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-olive">{t('hero.eyebrow')}</p>
+        <h1
+          id="hero-title"
+          className={`mx-auto mt-4 max-w-2xl ${lang === 'ar' ? 'font-display text-5xl leading-[1.5] md:text-6xl' : 'text-4xl font-bold leading-tight md:text-5xl'} text-olive-deep`}
+        >
+          {t('hero.title')}
+        </h1>
+        <div className="mx-auto mt-6 h-px w-24 bg-gold" aria-hidden="true" />
+        <p className="mx-auto mt-6 max-w-lg text-lg text-ink/90">{t('hero.body')}</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link to="/shop" className="btn-primary">{t('hero.shop')} <ArrowIcon /></Link>
+          {number && (
+            <a href={waLink(number, t('contact.waMsg'))} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+              <WhatsAppIcon /> {t('hero.ask')}
+            </a>
           )}
-          {/* A marketing photo already carries the branding, so the apothecary label only sits under a product shot. */}
-          {!heroImage && <div className="-mt-6 px-4"><ApothecaryLabel product={hero} compact /></div>}
-        </Link>
+        </div>
+        <ul className="mx-auto mt-10 grid max-w-3xl gap-3 border-t border-gold/40 pt-6 text-sm text-ink/85 sm:grid-cols-3">
+          {['hero.trust1', 'hero.trust2', 'hero.trust3'].map((k) => (
+            <li key={k} className="flex items-center justify-center gap-2">
+              <span className="h-1.5 w-1.5 shrink-0 bg-gold" aria-hidden="true" />
+              {t(k)}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Category shelves */}
@@ -106,7 +100,7 @@ export default function Home() {
             {best.slice(0, 6).map((p) => (
               <li key={p._id} className="rule">
                 <Link to={`/product/${p.slug}`} className="flex items-center gap-3 py-3 hover:bg-beige/40">
-                  <img src={p.images?.[0]} alt="" width="48" height="60" loading="lazy" className="h-[60px] w-12 shrink-0 bg-beige/50 object-cover" />
+                  <span className="h-[60px] w-12 shrink-0 border border-olive-deep/10 bg-cream p-1"><img src={p.images?.[0]} alt="" width="48" height="60" loading="lazy" className="h-full w-full object-cover" /></span>
                   <span className="font-semibold">{L(p, 'name')}</span>
                   <span className="mx-1 min-w-4 flex-1 self-end border-b border-dotted border-olive-deep/50" aria-hidden="true" />
                   <Price value={p.minPriceEGP} from={p.options.length > 1} />

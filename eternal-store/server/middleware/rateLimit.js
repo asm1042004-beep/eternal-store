@@ -22,4 +22,13 @@ const apiLimiter = rateLimit({
   handler: json('Too many requests. Slow down.'),
 });
 
-module.exports = { loginLimiter, apiLimiter };
+// Orders create a record the shop has to act on, so they are capped per IP as well.
+const orderLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 12,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: json('Too many orders from this connection. Try again in a few minutes.'),
+});
+
+module.exports = { loginLimiter, apiLimiter, orderLimiter };

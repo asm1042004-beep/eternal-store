@@ -1,11 +1,49 @@
-// items: validated lines from the server ({ nameAr, nameEn, size, priceEGP, qty }).
-// s: already-translated strings { hello, total, bye, currency } for the active language.
-export function buildOrderMessage({ lang, items, s }) {
-  const name = (i) => (lang === 'ar' ? i.nameAr : i.nameEn);
-  const cur = s.currency;
-  const lines = items.map(
-    (i, n) => `${n + 1}. ${name(i)}${i.size ? ` (${i.size})` : ''}\n   ${i.qty} × ${i.priceEGP} ${cur} = ${i.qty * i.priceEGP} ${cur}`
-  );
-  const total = items.reduce((sum, i) => sum + i.qty * i.priceEGP, 0);
-  return [s.hello, '', ...lines, '', `${s.total}: ${total} ${cur}`, '', s.bye].join('\n');
+// The message the shop receives on WhatsApp. It is built from the order the server recorded, so the
+// text and the admin panel can never tell different stories.
+//
+// items: priced lines from the server ({ nameAr, nameEn, size, label, qty, unitPriceEGP, lineTotalEGP })
+// customer: { name, phone, governorateAr, governorateEn, address, notes }
+// s: already-translated strings for the active language.
+const money = (n, cur) => `${n} ${cur}`;
+
+export function buildOrderMessage({ lang, code, items, subtotalEGP, shippingEGP, totalEGP, customer, s }) {
+  const ar = lang === 'ar';
+  const cur = s.currency || 'EGP';
+  const money = (n) => `${n} ${cur}`;
+  const name = (i) => (ar ? i.nameAr : i.nameEn) || i.nameAr;
+  const gov = ar ? customer.governorateAr : customer.governorateEn;
+
+  const lines = items.map((i, n) => {
+    const variant = [i.label, i.size].filter(Boolean).join(' · ');
+    const unit = i.unitPriceEGP ?? i.priceEGP;
+    const lineTotal = i.lineTotalEGP ?? unit * i.qty;
+    return `${n + 1}. ${name(i)}${variant ? ` (${variant})` : ''}\n   ${i.qty} × ${money(unit)} = ${money(lineTotal)}`;
+  });
+
+  const details = [
+    `${s.name}: ${customer.name}`,
+    `${s.phone}: ${customer.phone}`,
+    `${s.governorate}: ${gov}`,
+    `${s.address}: ${customer.address}`,
+    customer.notes ? `${s.notes}: ${customer.notes}` : '',
+  ].filter(Boolean);
+
+  return [
+    s.hello.replace('{code}', code),
+    '',
+    ...lines,
+    '',
+    `${s.subtotal}: ${money(subtotalEGP)}`,
+    `${s.shipping.replace('{gov}', gov)}: ${money(shippingEGP)}`,
+    `${s.total}: ${money(totalEGP)}`,
+    '',
+    ...details,
+    '',
+    s.bye,
+  ].join('\n');
+}
+
+// A short question about one product, used by the "ask on WhatsApp" buttons.
+export function buildProductQuestion({ lang, name, template }) {
+  return template.replace('{name}', name);
 }

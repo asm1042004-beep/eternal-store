@@ -28,6 +28,10 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      # Set when the storefront is served from the static site below: its https origin, no trailing
+      # slash. It is the only extra origin allowed to call the API with cookies.
+      - key: STOREFRONT_ORIGIN
+        sync: false
       # Optional but recommended on the free plan: the disk is ephemeral, so uploaded photos vanish
       # on every restart or deploy unless they live in Cloudinary.
       - key: CLOUDINARY_CLOUD_NAME
@@ -36,3 +40,21 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+
+  # The storefront on its own static host: free, always on, and it does not sleep. The page paints
+  # immediately instead of waiting for the API service to wake, which is what removes the cold-start
+  # wait a visitor feels. Product data still comes from the API service, so set VITE_API_BASE to that
+  # service's https URL (no trailing slash) and STOREFRONT_ORIGIN on the service to this site's URL.
+  - type: web
+    name: eternal-storefront
+    runtime: static
+    buildCommand: cd client && npm ci && npm run build
+    staticPublishPath: ./client/dist
+    autoDeploy: true
+    envVars:
+      - key: VITE_API_BASE
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

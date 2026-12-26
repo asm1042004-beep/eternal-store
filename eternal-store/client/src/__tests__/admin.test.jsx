@@ -42,7 +42,8 @@ describe('admin auth', () => {
 
     typeInto('Password', ADMIN.password);
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    await screen.findByRole('heading', { name: 'Products' });
+    await screen.findByRole('heading', { name: 'Orders' }); // the panel opens on today's orders
+    fireEvent.click(screen.getByRole('link', { name: 'Products' }));
     await screen.findAllByTestId('admin-product-row');
   });
 
@@ -58,7 +59,7 @@ describe('admin auth', () => {
   it('logged-in visitors skip the login page; sign out returns to it', async () => {
     await login();
     view('/admin/login');
-    await screen.findByRole('heading', { name: 'Products' });
+    await screen.findByRole('heading', { name: 'Orders' });
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await screen.findByRole('heading', { name: 'Admin sign in' });
   });

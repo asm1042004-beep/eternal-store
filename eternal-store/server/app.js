@@ -22,7 +22,15 @@ app.use(
   })
 );
 // The dev client runs on another origin; in production the storefront is served by this same app.
-app.use(cors({ origin: env.clientOrigin, credentials: true }));
+// The storefront may be served from its own static host (Render Static Site), which keeps the page
+// instant while the API service wakes up. Only these origins may call the API with cookies.
+const allowedOrigins = [env.clientOrigin, env.storefrontOrigin].filter(Boolean);
+app.use(
+  cors({
+    origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
@@ -34,11 +42,14 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '7
 app.use('/media', require('./routes/media'));
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
+// Keep the admin panel and the API out of search engines.
+app.get('/robots.txt', (req, res) =>
+  res.type('text/plain').send('User-agent: *\nDisallow: /admin\nDisallow: /api\nAllow: /\n')
+);
 app.get('/api/config', (req, res) =>
   res.json({
     whatsappNumber: env.whatsappNumber,
     currency: 'EGP',
-    heroImage: env.heroImage,
   })
 );
 
@@ -46,6 +57,8 @@ app.use('/api', apiLimiter);
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/products', require('./routes/products'));
+app.use('/api/orders', require('./routes/orders'));
+app.use('/api/admin/orders', require('./routes/adminOrders'));
 app.use('/api/uploads', require('./routes/uploads'));
 app.use('/api/admin/media', require('./routes/adminMedia'));
 app.use('/api', notFound);

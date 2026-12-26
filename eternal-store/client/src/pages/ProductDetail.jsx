@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLang } from '../context/LangContext';
+import { MAX_QTY } from '../context/CartContext';
 import { api, waLink } from '../api/client';
 import useApi, { useDocumentTitle } from '../hooks/useApi';
 import ApothecaryLabel from '../components/product/ApothecaryLabel';
@@ -17,10 +18,11 @@ export default function ProductDetail() {
   const rel = useApi((s) => api.related(slug, s), `r:${slug}`);
   const cfg = useApi(() => api.config(), 'config');
   const [optionId, setOptionId] = useState(null);
+  const [qty, setQty] = useState(1);
   const [imgIdx, setImgIdx] = useState(0);
 
   const p = res.data?.product;
-  useEffect(() => { setOptionId(null); setImgIdx(0); }, [slug]);
+  useEffect(() => { setOptionId(null); setQty(1); setImgIdx(0); }, [slug]);
   useDocumentTitle(p ? `${L(p, 'name')} — Eternal` : 'Eternal');
 
   if (res.loading) return <Loading />;
@@ -48,8 +50,8 @@ export default function ProductDetail() {
       </Link>
       <div className="grid gap-8 md:grid-cols-2">
         <div role="group" aria-label={t('product.gallery')}>
-          <div className="aspect-[4/5] bg-beige/50">
-            {gallery[imgIdx] && <img src={gallery[imgIdx]} alt={L(p, 'name')} width="600" height="750" fetchpriority="high" className="h-full w-full object-cover" />}
+          <div className="aspect-[4/5] border border-olive-deep/10 bg-cream">
+            {gallery[imgIdx] && <img src={gallery[imgIdx]} alt={L(p, 'name')} width="600" height="750" fetchpriority="high" className="h-full w-full object-cover p-[8%]" />}
           </div>
           {gallery.length > 1 && (
             <ul className="mt-3 flex gap-2">
@@ -92,10 +94,21 @@ export default function ProductDetail() {
             {p.inStock ? t('product.inStock') : t('product.outOfStock')}
           </p>
 
-          <div className="mt-5 max-w-sm">
-            <AddToCartButton product={p} optionId={option._id} />
-            <Link to="/cart" className="mt-2 inline-block text-sm font-semibold text-olive-deep underline-offset-4 hover:underline">{t('cart.viewCart')}</Link>
+          <div className="mt-5 flex flex-wrap items-end gap-5">
+            <div>
+              <p className="mb-2 text-sm font-semibold text-olive-deep" id="qty-label">{t('product.qty')}</p>
+              <div className="inline-flex items-center border border-olive-deep/60" role="group" aria-labelledby="qty-label">
+                <button type="button" className="min-h-[44px] w-11 text-xl font-semibold disabled:opacity-40" aria-label={t('cart.decrease')} disabled={!p.inStock || qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
+                <span className="min-w-9 text-center font-semibold" aria-live="polite" data-testid="product-qty">{qty}</span>
+                <button type="button" className="min-h-[44px] w-11 text-xl font-semibold disabled:opacity-40" aria-label={t('cart.increase')} disabled={!p.inStock || qty >= MAX_QTY} onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}>+</button>
+              </div>
+            </div>
+            <div className="min-w-[12rem] flex-1">
+              <AddToCartButton product={p} optionId={option._id} qty={qty} />
+            </div>
           </div>
+
+          <Link to="/cart" className="mt-2 inline-block text-sm font-semibold text-olive-deep underline-offset-4 hover:underline">{t('cart.viewCart')}</Link>
 
           {number && (
             <a href={waLink(number, t('product.waAsk', { name: L(p, 'name') }))} target="_blank" rel="noopener noreferrer" className="btn-ghost mt-3">

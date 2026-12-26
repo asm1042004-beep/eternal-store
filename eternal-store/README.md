@@ -47,6 +47,8 @@ npm run seed                        # creates the admin, 4 categories and 20 pro
 | `NODE_ENV` | production | `production` turns on secure cookies, CSP, proxy trust and the startup checks below. |
 | `PORT` | no | Default `5000`. |
 | `JWT_EXPIRES_HOURS` | no | Admin session length. Default `8`. |
+| `STOREFRONT_ORIGIN` | static host | https origin of the storefront when it is served from its own static host, no trailing slash. It is the only extra origin allowed to call the API with cookies. Leave unset when the storefront is served by the API app itself. |
+| `VITE_API_BASE` | client build | Build-time variable for the client: the API's https URL, no trailing slash, when the storefront is hosted separately (`render.yaml` sets it on the static site). Unset means same-origin requests. |
 | `CLIENT_ORIGIN` | dev only | Origin allowed to call the API with cookies (the Vite dev server). Default `http://localhost:5173`; in production the storefront is served by the same app, so it can be left out. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | for seeding | Credentials of the single admin. Password: 10+ characters, not an example value. Read only by `npm run seed` and `npm run admin:reset`. |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | optional | When all three are set, product images are uploaded to Cloudinary (folder `eternal-products`) and only their https URL is stored. Leave all three empty to keep images on local disk. See *Image storage* below. |

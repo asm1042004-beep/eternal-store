@@ -1,3 +1,7 @@
+// When the storefront is served from its own static host, the API lives on another origin.
+// Set VITE_API_BASE at build time (e.g. https://eternal-store.onrender.com); unset keeps same-origin.
+const BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
+
 export class ApiError extends Error {
   constructor(message, status = 0, code = '', details = []) {
     super(message);
@@ -13,7 +17,7 @@ export const setUnauthorizedHandler = (fn) => { unauthorizedHandler = fn; };
 async function request(path, signal, init = {}) {
   let res;
   try {
-    res = await fetch(path, { signal, credentials: 'include', ...init });
+    res = await fetch(BASE + path, { signal, credentials: 'include', ...init });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new ApiError('NETWORK', 0);
@@ -21,7 +25,9 @@ async function request(path, signal, init = {}) {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     if (res.status === 401 && unauthorizedHandler && !path.startsWith('/api/auth/')) unauthorizedHandler();
-    throw new ApiError(body.message || 'Request failed', res.status, body.error || '', body.details || []);
+    const err = new ApiError(body.message || 'Request failed', res.status, body.error || '', body.details || []);
+    err.body = body; // callers that need more than the message (e.g. the changed cart lines)
+    throw err;
   }
   return res.json();
 }
@@ -46,6 +52,13 @@ export const api = {
       body: JSON.stringify({ items: items.map(({ productId, optionId, size, qty }) => ({ productId, optionId, qty, ...(size ? { size } : {}) })) }),
     }),
   categories: (signal) => request('/api/categories', signal),
+  shipping: (signal) => request('/api/orders/governorates', signal),
+  createOrder: (body) =>
+    request('/api/orders', undefined, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
   config: () => {
     configPromise ||= request('/api/config').catch((e) => {
       configPromise = null;
@@ -70,6 +83,9 @@ export const adminApi = {
   saveProduct: (id, body) => (id ? json('PUT', `/api/products/${id}`, body) : json('POST', '/api/products', body)),
   deleteProduct: (id) => json('DELETE', `/api/products/${id}`),
   setFlags: (id, flags) => json('PATCH', `/api/products/${id}/flags`, flags),
+  orders: (params, signal) => request(`/api/admin/orders${qs(params)}`, signal),
+  order: (id, signal) => request(`/api/admin/orders/${encodeURIComponent(id)}`, signal),
+  setOrderStatus: (id, status) => json('PATCH', `/api/admin/orders/${id}/status`, { status }),
   saveCategory: (id, body) => (id ? json('PUT', `/api/categories/${id}`, body) : json('POST', '/api/categories', body)),
   deleteCategory: (id) => json('DELETE', `/api/categories/${id}`),
   upload: (files) => {

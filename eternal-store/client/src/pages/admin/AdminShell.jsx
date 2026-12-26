@@ -39,6 +39,7 @@ export function RequireAdmin() {
             <span className="border border-olive-deep px-2 py-0.5 text-sm font-bold">{t('admin.nav.label')}</span>
           </div>
           <nav className="flex items-center gap-5" aria-label="Admin">
+            <NavLink to="/admin/orders" className={linkCls}>{t('admin.nav.orders')}</NavLink>
             <NavLink to="/admin/products" className={linkCls}>{t('admin.nav.products')}</NavLink>
             <NavLink to="/admin/categories" className={linkCls}>{t('admin.nav.categories')}</NavLink>
             <Link to="/" className="py-2 text-sm font-semibold text-olive-deep underline underline-offset-4">{t('admin.nav.store')}</Link>

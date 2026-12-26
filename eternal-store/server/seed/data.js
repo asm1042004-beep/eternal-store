@@ -121,13 +121,13 @@ function buildProducts() {
     // ---- 4 and 5. The two AMRITA blends, each its own product ----
     {
       cat: 'hair-care', image: 'hair-bottle.svg', slug: 'amrita-hair-growth',
-      nameAr: 'AMRITA لزيادة نمو الشعر ومنع التساقط', nameEn: 'AMRITA — Hair Growth & Anti-Shedding',
+      nameAr: 'AMRITA زيت الشعر الطبيعي', nameEn: 'AMRITA — Natural Hair Oil',
       mainIngredientAr: '١١ زيتاً طبيعياً وفيتامينات', mainIngredientEn: '11 natural oils and vitamins',
       ingredientsAr: '١١ نوعاً من الزيوت الطبيعية، فيتامينات', ingredientsEn: '11 natural oils, vitamins',
       descriptionAr:
-        'تركيبة طبيعية متكاملة تجمع بين 11 نوعاً من الزيوت الطبيعية المعروفة بفاعليتها في العناية بالشعر وتغذية فروة الرأس، والمساعدة على تحفيز نمو الشعر وتعزيز كثافته والحد من التساقط، ومدعمة بمجموعة من الفيتامينات التي تمنح الشعر عناية وتغذية متكاملة، لتساعد على الحصول على شعر أكثر كثافة وقوة وحيوية.',
+        'خلطة من ١١ زيتاً طبيعياً مع فيتامينات، للعناية بالشعر وفروة الرأس: ترطّب الشعر وتغذيه، وتقلل مظهر التقصف، وتترك الشعر أنعم وأسهل في التسريح، برائحة عشبية هادئة.',
       descriptionEn:
-        'A complete natural blend of 11 botanical oils known for hair care and scalp nourishment, helping to encourage hair growth, support density and limit shedding, supported by a group of vitamins that give hair complete care and nourishment for hair that looks denser, stronger and more alive.',
+        'A blend of 11 botanical oils with vitamins for hair and scalp care: it moisturises and nourishes, helps reduce the look of split ends, and leaves hair softer and easier to comb, with a quiet herbal scent.',
       benefitsAr: [], benefitsEn: [],
       howToUseAr: 'ضعي كمية مناسبة على فروة الرأس والشعر ودلّكي بلطف.', howToUseEn: 'Apply a suitable amount to scalp and hair and massage gently.',
       options: [{ size: '125ml', priceEGP: 199 }],

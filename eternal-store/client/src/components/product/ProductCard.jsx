@@ -15,7 +15,7 @@ export default function ProductCard({ product, eager = false }) {
   return (
     <div className="flex h-full w-full flex-col">
       <Link to={href} className="block" tabIndex={-1} aria-hidden="true">
-        <div className="relative aspect-square w-full overflow-hidden bg-beige/40">
+        <div className="relative aspect-square w-full overflow-hidden border border-olive-deep/10 bg-cream">
           {img && (
             <img
               src={img}
@@ -24,7 +24,7 @@ export default function ProductCard({ product, eager = false }) {
               height="600"
               loading={eager ? 'eager' : 'lazy'}
               decoding="async"
-              className={`h-full w-full object-cover ${product.inStock ? '' : 'opacity-60'}`}
+              className={`h-full w-full object-cover p-[10%] ${product.inStock ? '' : 'opacity-60'}`}
             />
           )}
           {!product.inStock && (

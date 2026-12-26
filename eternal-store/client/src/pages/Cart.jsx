@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from '../context/LangContext';
 import { useCart, lineKey, MAX_QTY } from '../context/CartContext';
-import { api, waLink } from '../api/client';
+import { api } from '../api/client';
 import { useDocumentTitle } from '../hooks/useApi';
-import { buildOrderMessage } from '../utils/orderMessage';
 import Price from '../components/ui/Price';
 import { Loading, ErrorBox, EmptyBox } from '../components/ui/States';
-import { WhatsAppIcon, ArrowIcon } from '../components/ui/Icons';
+import { ArrowIcon } from '../components/ui/Icons';
 
+// The cart is the first step of the order: it re-checks prices and stock, then hands over to
+// /checkout, which collects the delivery details and places the order.
 export default function Cart() {
   const { t, lang } = useLang();
   useDocumentTitle(`${t('cart.title')} — Eternal`);
@@ -16,14 +17,11 @@ export default function Cart() {
 
   const [check, setCheck] = useState(null); // latest server answer
   const [status, setStatus] = useState('loading'); // loading | ready | error
-  const [notice, setNotice] = useState(null); // { changes, fromOrder }
-  const [busy, setBusy] = useState(false);
-  const [orderError, setOrderError] = useState('');
-  const [waUrl, setWaUrl] = useState('');
+  const [notice, setNotice] = useState(null); // lines whose price moved since the shopper added them
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
-  // Ask the server for live prices/stock. Returns { res, changes } where changes = lines whose price differs from what the shopper saw.
+  // Ask the server for live prices/stock. Returns the answer and the lines whose price differs.
   const runCheck = useCallback(async (signal) => {
     const current = itemsRef.current;
     const res = await api.validateCart(current, signal);
@@ -48,13 +46,18 @@ export default function Cart() {
     const ac = new AbortController();
     setStatus((s) => (check ? s : 'loading'));
     runCheck(ac.signal)
-      .then(({ changes }) => { setStatus('ready'); setNotice(changes.length ? { changes, fromOrder: false } : null); })
+      .then(({ changes }) => { setStatus('ready'); setNotice(changes.length ? { changes } : null); })
       .catch((e) => { if (e.name !== 'AbortError') setStatus('error'); });
     return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idsKey]);
 
-  const retry = () => { setStatus('loading'); runCheck().then(({ changes }) => { setStatus('ready'); setNotice(changes.length ? { changes, fromOrder: false } : null); }).catch(() => setStatus('error')); };
+  const retry = () => {
+    setStatus('loading');
+    runCheck()
+      .then(({ changes }) => { setStatus('ready'); setNotice(changes.length ? { changes } : null); })
+      .catch(() => setStatus('error'));
+  };
 
   if (!items.length) {
     return (
@@ -73,30 +76,6 @@ export default function Cart() {
   const total = rows.reduce((sum, { line, data }) => (data.available ? sum + data.priceEGP * line.qty : sum), 0);
   const blocked = rows.some(({ data }) => !data.available);
 
-  const order = async () => {
-    setBusy(true); setOrderError(''); setWaUrl('');
-    try {
-      const { res, changes } = await runCheck();
-      if (changes.length) { setNotice({ changes, fromOrder: true }); return; }
-      setNotice(null);
-      if (!res.allAvailable) return; // rows now show what is unavailable; ordering stays blocked
-      const cfg = await api.config();
-      if (!cfg.whatsappNumber) { setOrderError(t('cart.noNumber')); return; }
-      const text = buildOrderMessage({
-        items: res.items, total: res.total, lang,
-        s: { hello: t('orderMsg.hello'), total: t('orderMsg.total'), bye: t('orderMsg.bye'), currency: t('currency') },
-      });
-      const url = waLink(cfg.whatsappNumber, text);
-      setWaUrl(url);
-      const w = window.open(url, '_blank');
-      if (w) w.opener = null;
-    } catch {
-      setOrderError(t('cart.orderError'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div>
       <h1 className="mb-6 text-3xl font-bold text-olive-deep">{t('cart.title')}</h1>
@@ -107,7 +86,6 @@ export default function Cart() {
           <ul className="mt-1 list-disc ps-5">
             {notice.changes.map((c) => <li key={c.name}>{t('cart.priceChanged', { name: c.name, from: c.from, to: c.to })}</li>)}
           </ul>
-          {notice.fromOrder && <p className="mt-2 font-semibold">{t('cart.reviewThenOrder')}</p>}
         </div>
       )}
 
@@ -159,15 +137,12 @@ export default function Cart() {
           <span data-testid="cart-total"><Price value={total} /></span>
         </p>
         {blocked && <p role="alert" className="mt-3 font-semibold">{t('cart.removeToOrder')}</p>}
-        <button type="button" onClick={order} disabled={busy || blocked || total === 0} className="btn-primary mt-4 w-full">
-          <WhatsAppIcon /> {busy ? t('cart.ordering') : t('cart.order')}
-        </button>
-        {orderError && <p role="alert" className="mt-3 font-semibold">{orderError}</p>}
-        {waUrl && (
-          <p role="status" className="mt-3 text-sm">
-            {t('cart.opened')}{' '}
-            <a href={waUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-olive-deep underline underline-offset-4">{t('cart.notOpened')}</a>
-          </p>
+        {blocked ? (
+          <button type="button" disabled className="btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:border-ink/40 disabled:bg-transparent disabled:text-ink/70">
+            {t('cart.checkout')} <ArrowIcon width={16} height={16} />
+          </button>
+        ) : (
+          <Link to="/checkout" className="btn-primary mt-4 w-full">{t('cart.checkout')} <ArrowIcon width={16} height={16} /></Link>
         )}
         <p className="mt-4 text-sm text-ink/80">{t('cart.note')}</p>
         <div className="mt-4 flex items-center justify-between">

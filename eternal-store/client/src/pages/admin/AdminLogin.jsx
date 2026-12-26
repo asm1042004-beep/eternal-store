@@ -20,7 +20,7 @@ export default function AdminLogin() {
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (status === 'in') return <Navigate to="/admin/products" replace />;
+  if (status === 'in') return <Navigate to="/admin" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -33,7 +33,7 @@ export default function AdminLogin() {
     setBusy(true);
     try {
       await login(email.trim(), password);
-      nav(location.state?.from?.startsWith('/admin') ? location.state.from : '/admin/products', { replace: true });
+      nav(location.state?.from?.startsWith('/admin') ? location.state.from : '/admin', { replace: true });
     } catch (err) {
       setFormError(err.status === 429 ? t('admin.login.rate') : err.status === 401 ? t('admin.login.invalid') : t('admin.login.error'));
       setBusy(false);

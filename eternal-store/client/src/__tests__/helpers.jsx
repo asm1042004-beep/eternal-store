@@ -29,13 +29,22 @@ freshFixtures();
 export const bySlug = (slug) => products.find((p) => p.slug === slug);
 
 // Mutable knobs a test can flip to simulate the server changing under the shopper.
-export const state = { failProducts: false, failValidate: false, price: {}, stock: {}, gone: new Set(), admin: false, loginStatus: 200, uploadStatus: 200, expire: false, flagFail: false };
+export const state = { failProducts: false, failValidate: false, price: {}, stock: {}, gone: new Set(), admin: false, loginStatus: 200, uploadStatus: 200, expire: false, flagFail: false, orderFail: false, orderRate: false, cartChanged: false, statusFail: false };
+
+// Orders the mock server has recorded, newest first.
+export const orders = [];
+export const GOVS = [
+  { slug: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', feeEGP: 60 },
+  { slug: 'giza', nameAr: 'الجيزة', nameEn: 'Giza', feeEGP: 60 },
+  { slug: 'aswan', nameAr: 'أسوان', nameEn: 'Aswan', feeEGP: 85 },
+];
 export const ADMIN = { email: 'admin@x.com', password: 'secret-pass-123' };
 export const calls = []; // [{ url, method, body }]
 
 export function resetMock() {
   freshFixtures();
-  Object.assign(state, { failProducts: false, failValidate: false, price: {}, stock: {}, gone: new Set(), admin: false, loginStatus: 200, uploadStatus: 200, expire: false, flagFail: false });
+  Object.assign(state, { failProducts: false, failValidate: false, price: {}, stock: {}, gone: new Set(), admin: false, loginStatus: 200, uploadStatus: 200, expire: false, flagFail: false, orderFail: false, orderRate: false, cartChanged: false, statusFail: false });
+  orders.length = 0;
   calls.length = 0;
   localStorage.clear();
   localStorage.setItem('eternal_lang', 'ar');
@@ -56,6 +65,7 @@ export function resetMock() {
     if (u.pathname === '/api/auth/logout') { state.admin = false; return json({ ok: true }); }
     const isWrite = method !== 'GET' && (u.pathname.startsWith('/api/products') || u.pathname.startsWith('/api/categories') || u.pathname === '/api/uploads') && u.pathname !== '/api/products/validate-cart';
     if (isWrite && (!state.admin || state.expire)) return json({ error: 'UNAUTHENTICATED', message: 'Login required' }, 401);
+    if (u.pathname.startsWith('/api/admin/') && (!state.admin || state.expire)) return json({ error: 'UNAUTHENTICATED', message: 'Login required' }, 401);
     if (u.pathname === '/api/uploads') {
       if (state.uploadStatus !== 200) return json({ error: 'INVALID_FILE_TYPE', message: 'File content is not a valid JPEG, PNG or WebP image' }, 400);
       return json({ images: body.getAll('images').map((f, i) => `/uploads/products/${Date.now()}-${i}-${f.name}`.replace(/[^\w./-]/g, '_')) }, 201);
@@ -92,6 +102,73 @@ export function resetMock() {
       const c = cats.find((x) => x._id === m2[1]);
       if (products.some((p) => p.category.slug === c.slug)) return json({ error: 'CATEGORY_NOT_EMPTY', message: 'Category has products' }, 409);
       cats.splice(cats.indexOf(c), 1); return json({ ok: true });
+    }
+
+
+    // ---- delivery + orders ----
+    if (u.pathname === '/api/orders/governorates') return json({ governorates: GOVS, currency: 'EGP' });
+
+    if (method === 'POST' && u.pathname === '/api/orders') {
+      if (state.orderRate) return json({ error: 'RATE_LIMITED', message: 'Too many orders' }, 429);
+      if (state.orderFail) return json({ error: 'SERVER_ERROR', message: 'boom' }, 500);
+      const gov = GOVS.find((g) => g.slug === body.customer.governorate);
+      if (!gov) return json({ error: 'VALIDATION_ERROR', message: 'Invalid input', details: [{ path: 'customer.governorate', message: 'Unknown governorate' }] }, 400);
+      let subtotal = 0;
+      const lines = body.items.map((it) => {
+        const p = products.find((x) => x._id === it.productId && !state.gone.has(x.slug));
+        const o = p && (p.options.find((x) => x._id === it.optionId)
+          || (it.size && p.options.find((x) => String(x.size || '').toLowerCase() === String(it.size).trim().toLowerCase()))
+          || (p.options.length === 1 ? p.options[0] : null));
+        if (!p || !o) return { ...it, available: false, reason: 'NOT_FOUND' };
+        const priceEGP = state.price[o._id] ?? o.priceEGP;
+        const inStock = state.stock[p.slug] ?? p.inStock;
+        if (!inStock) return { ...it, available: false, reason: 'OUT_OF_STOCK' };
+        subtotal += priceEGP * it.qty;
+        return {
+          productId: it.productId, optionId: it.optionId, available: true,
+          nameAr: p.nameAr, nameEn: p.nameEn, size: o.size || '', label: o.label || '',
+          qty: it.qty, unitPriceEGP: priceEGP, lineTotalEGP: priceEGP * it.qty,
+        };
+      });
+      if (state.cartChanged || lines.some((l) => !l.available)) {
+        return json({ error: 'CART_CHANGED', message: 'Some items changed', items: lines }, 409);
+      }
+      const order = {
+        _id: hex('o', 100 + orders.length),
+        code: `ET-261226-${String(orders.length + 1).padStart(4, '0')}`,
+        status: 'new',
+        createdAt: new Date('2026-12-26T10:00:00Z').toISOString(),
+        customer: { ...body.customer, governorateAr: gov.nameAr, governorateEn: gov.nameEn },
+        items: lines.map(({ available, reason, ...rest }) => rest),
+        subtotalEGP: subtotal,
+        shippingEGP: gov.feeEGP,
+        totalEGP: subtotal + gov.feeEGP,
+      };
+      orders.unshift(order);
+      return json({ order }, 201);
+    }
+
+    if (u.pathname === '/api/admin/orders') {
+      const g = (k) => u.searchParams.get(k);
+      const st = g('status') || 'all';
+      const list = orders.filter((o) => st === 'all' || o.status === st);
+      const counts = { all: orders.length, new: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 };
+      orders.forEach((o) => { counts[o.status] += 1; });
+      return json({
+        orders: list.map((o) => ({ _id: o._id, code: o.code, status: o.status, createdAt: o.createdAt, customer: o.customer, itemCount: o.items.reduce((s2, i) => s2 + i.qty, 0), totalEGP: o.totalEGP })),
+        total: list.length, page: 1, pages: 1, counts,
+      });
+    }
+    const mo = u.pathname.match(/^\/api\/admin\/orders\/([^/]+)(\/status)?$/);
+    if (mo) {
+      const o = orders.find((x) => x._id === mo[1]);
+      if (!o) return json({ error: 'NOT_FOUND', message: 'Order not found' }, 404);
+      if (mo[2] && method === 'PATCH') {
+        if (state.statusFail) return json({ error: 'SERVER_ERROR', message: 'x' }, 500);
+        o.status = body.status;
+        return json({ order: o });
+      }
+      return json({ order: o });
     }
 
     if (u.pathname === '/api/config') return json({ whatsappNumber: '201556777696' });

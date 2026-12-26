@@ -8,6 +8,7 @@ const S = require('../utils/schemas');
 const { requireAdmin } = require('../middleware/auth');
 const Media = require('../models/Media');
 
+const { priceCart } = require('../utils/cartLines');
 const isId = (v) => /^[a-f\d]{24}$/i.test(v);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const SORTS = {
@@ -64,41 +65,14 @@ router.get('/', validate(S.productQuery, 'query'), async (req, res, next) => {
   }
 });
 
-// Find the size option a cart line means. Normally the id matches. If the admin re-created the
-// product's options (older data) or removed that size, fall back to the size the cart remembers, and
-// for a single-size product to its only option.
-const normSize = (s) => String(s || '').trim().toLowerCase();
-function resolveOption(product, item) {
-  const byId = product.options.find((o) => String(o._id) === item.optionId);
-  if (byId) return byId;
-  if (item.size || item.label) {
-    const byVariant = product.options.find((o) => normSize(o.size) === normSize(item.size) && normSize(o.label) === normSize(item.label));
-    if (byVariant) return byVariant;
-    const bySize = product.options.find((o) => normSize(o.size) === normSize(item.size) && !o.label);
-    if (bySize) return bySize;
-  }
-  if (product.options.length === 1) return product.options[0];
-  return null;
-}
-
-// Re-check prices and stock before building the WhatsApp message (used by the cart).
+// Re-check prices and stock before building the WhatsApp message (used by the cart and by the order).
+// The same function prices the cart preview and the order itself, so the two can never disagree.
 router.post('/validate-cart', validate(S.cartCheck), async (req, res, next) => {
   try {
     const ids = [...new Set(req.body.items.map((i) => i.productId))];
     const products = await Product.find({ _id: { $in: ids } }).lean();
-    const byId = new Map(products.map((p) => [String(p._id), p]));
-    let total = 0;
-    const items = req.body.items.map((it) => {
-      const p = byId.get(it.productId);
-      const opt = p && resolveOption(p, it);
-      if (!p || !opt) return { ...it, available: false, reason: 'NOT_FOUND' };
-      const info = { slug: p.slug, image: opt.image || (p.images && p.images[0]) || '', nameAr: p.nameAr, nameEn: p.nameEn, size: opt.size, label: opt.label || '', priceEGP: opt.priceEGP, inStock: p.inStock };
-      if (!p.inStock) return { ...it, ...info, available: false, reason: 'OUT_OF_STOCK' };
-      const lineTotal = opt.priceEGP * it.qty;
-      total += lineTotal;
-      return { ...it, ...info, available: true, lineTotal };
-    });
-    res.json({ items, total, allAvailable: items.every((i) => i.available) });
+    const priced = priceCart(req.body.items, new Map(products.map((p) => [String(p._id), p])));
+    res.json(priced);
   } catch (e) {
     next(e);
   }

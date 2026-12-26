@@ -59,10 +59,10 @@ if (!isProd && !whatsappLooksValid) {
   warn('WHATSAPP_NUMBER is missing or not 10-15 digits, so the cart cannot send an order.');
 }
 
-// ---- home hero photo -------------------------------------------------------
-// Optional: a marketing photograph for the home hero (e.g. /media/<id>). When it is unset the hero
-// shows the featured product's own photo, which is the original design.
-const heroImage = (process.env.HERO_IMAGE_URL || '').trim();
+// ---- separately hosted storefront ------------------------------------------
+// Set when the client is served from its own static host (Render Static Site) instead of this app.
+// The API then answers that origin, and the admin panel keeps working from PUBLIC_URL.
+const storefrontOrigin = (process.env.STOREFRONT_ORIGIN || '').trim().replace(/\/$/, '');
 
 // ---- session length --------------------------------------------------------
 const jwtExpiresHours = Number(process.env.JWT_EXPIRES_HOURS) || 8;
@@ -95,5 +95,5 @@ module.exports = {
   clientOrigin,
   publicUrl,
   whatsappNumber,
-  heroImage,
+  storefrontOrigin,
 };

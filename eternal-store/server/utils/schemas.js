@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { findGovernorate } = require('../config/shipping');
 
 const slug = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and hyphens').max(80);
 const text = (max, min = 0) => z.string().trim().min(min).max(max);
@@ -97,4 +98,41 @@ const cartCheck = z.object({
     .max(50),
 });
 
-module.exports = { login, category, product, productPatchFlags, productQuery, cartCheck };
+// ---- orders ---------------------------------------------------------------
+// Egyptian mobile: 010/011/012/015 + 8 digits. Accepts the +20 / 0020 spellings and stores one shape.
+const normalizePhone = (v) =>
+  String(v || '')
+    .replace(/[\s()\-.]/g, '')
+    .replace(/^(?:\+?20|0020)/, '0');
+
+const phone = z
+  .string()
+  .trim()
+  .max(20)
+  .transform(normalizePhone)
+  .refine((v) => /^01[0125]\d{8}$/.test(v), 'Enter an Egyptian mobile number, for example 01012345678');
+
+const orderCreate = z.object({
+  items: cartCheck.shape.items,
+  customer: z.object({
+    name: text(80, 2),
+    phone,
+    governorate: z.string().trim().max(40).refine((v) => Boolean(findGovernorate(v)), 'Choose a governorate'),
+    address: text(300, 10),
+    notes: text(300).optional().default(''),
+  }),
+  lang: z.enum(['ar', 'en']).optional().default('ar'),
+});
+
+const ORDER_STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+
+const orderStatus = z.object({ status: z.enum(ORDER_STATUSES) });
+
+const orderQuery = z.object({
+  status: z.enum([...ORDER_STATUSES, 'all']).optional().default('all'),
+  q: z.string().trim().max(40).optional().default(''),
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(60).optional().default(20),
+});
+
+module.exports = { login, category, product, productPatchFlags, productQuery, cartCheck, orderCreate, orderStatus, orderQuery, ORDER_STATUSES };

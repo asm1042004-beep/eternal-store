@@ -48,14 +48,15 @@ export function CartProvider({ children }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  // add({ productId, optionId, size, price }): same line again adds one more.
-  const add = useCallback(({ productId, optionId, size = '', label = '', price }) => {
+  // add({ productId, optionId, size, price, qty }): the same line again adds to its quantity.
+  const add = useCallback(({ productId, optionId, size = '', label = '', price, qty = 1 }) => {
     const k = lineKey({ productId, optionId });
+    const n = Math.max(1, Math.min(MAX_QTY, Math.floor(Number(qty)) || 1));
     setItems((prev) => {
       const hit = prev.find((i) => lineKey(i) === k);
-      if (hit) return prev.map((i) => (i === hit ? { ...i, qty: Math.min(MAX_QTY, i.qty + 1), price, size: size || i.size, label: label || i.label } : i));
+      if (hit) return prev.map((i) => (i === hit ? { ...i, qty: Math.min(MAX_QTY, i.qty + n), price, size: size || i.size, label: label || i.label } : i));
       if (prev.length >= MAX_LINES) return prev;
-      return [...prev, { productId, optionId, qty: 1, size, ...(label ? { label } : {}), price }];
+      return [...prev, { productId, optionId, qty: n, size, ...(label ? { label } : {}), price }];
     });
   }, []);
   const setQty = useCallback((key, qty) => {
