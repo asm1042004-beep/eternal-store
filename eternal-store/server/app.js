@@ -61,6 +61,7 @@ app.use('/api/orders', require('./routes/orders'));
 app.use('/api/admin/orders', require('./routes/adminOrders'));
 app.use('/api/uploads', require('./routes/uploads'));
 app.use('/api/admin/media', require('./routes/adminMedia'));
+app.use('/api/admin/settings', require('./routes/adminSettings'));
 app.use('/api', notFound);
 
 // Share-friendly HTML (title, description, Open Graph). Uses the built client when present.

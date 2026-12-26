@@ -90,7 +90,12 @@ export default function AdminOrderDetail() {
         </ul>
         <dl className="mt-3 space-y-1 text-sm">
           <div className="flex justify-between"><dt>{t('admin.orders.subtotal')}</dt><dd><bdi>{order.subtotalEGP} {t('currency')}</bdi></dd></div>
-          <div className="flex justify-between"><dt>{t('admin.orders.shipping')} — {gov}</dt><dd><bdi>{order.shippingEGP} {t('currency')}</bdi></dd></div>
+          <div className="flex justify-between">
+            <dt>{t('admin.orders.shipping')} — {gov}</dt>
+            <dd>{order.shippingEGP == null
+              ? <span className="font-semibold">{t('admin.orders.shippingTbd')}</span>
+              : <bdi>{order.shippingEGP} {t('currency')}</bdi>}</dd>
+          </div>
           <div className="flex justify-between pt-1 text-base"><dt className="font-bold">{t('admin.orders.total')}</dt><dd className="font-bold"><bdi>{order.totalEGP} {t('currency')}</bdi></dd></div>
         </dl>
       </section>

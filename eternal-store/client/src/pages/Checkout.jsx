@@ -15,17 +15,25 @@ const ADDRESS_MAX = 300;
 const NOTES_MAX = 300;
 
 // The same normalisation the server does, so what the shopper sees validated is what the server accepts.
+// Arabic-Indic digits are converted first: a number typed on an Arabic keyboard is the same number.
+const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
+const toWesternDigits = (v) =>
+  String(v || '').replace(ARABIC_DIGITS, (d) => {
+    const code = d.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
 const normalizePhone = (v) =>
-  String(v || '')
+  toWesternDigits(v)
     .replace(/[\s()\-.]/g, '')
     .replace(/^(?:\+?20|0020)/, '0');
+const PHONE_PATTERN = /^01\d{9}$/;
 
 const loadDraft = () => {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT) || '{}');
-    return { name: '', phone: '', governorate: '', address: '', notes: '', ...d };
+    return { name: '', phone: '', phone2: '', governorate: '', address: '', notes: '', ...d };
   } catch {
-    return { name: '', phone: '', governorate: '', address: '', notes: '' };
+    return { name: '', phone: '', phone2: '', governorate: '', address: '', notes: '' };
   }
 };
 
@@ -39,6 +47,8 @@ export default function Checkout() {
   const cfg = useApi(() => api.config(), 'config');
 
   const [form, setForm] = useState(loadDraft);
+  const [showPhone2, setShowPhone2] = useState(() => Boolean(loadDraft().phone2));
+  const [touched, setTouched] = useState({});
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState('details'); // details | review | done
   const [check, setCheck] = useState(null);
@@ -84,8 +94,10 @@ export default function Checkout() {
     () => (check ? check.items.reduce((s, i) => (i.available ? s + i.priceEGP * i.qty : s), 0) : 0),
     [check]
   );
-  const shippingEGP = chosen ? chosen.feeEGP : 0;
-  const total = subtotal + shippingEGP;
+  // null until a governorate is chosen, and null again when the brand has not priced that governorate:
+  // both read as "not a number yet", never as 0 EGP.
+  const shippingEGP = chosen && chosen.feeEGP != null ? chosen.feeEGP : null;
+  const total = subtotal + (shippingEGP || 0);
   const blocked = Boolean(check && !check.allAvailable);
 
   const set = (field) => (e) => {
@@ -94,13 +106,38 @@ export default function Checkout() {
     setErrors((x) => ({ ...x, [field]: undefined }));
   };
 
+  // Live check, the same one the submit uses: an 11-digit number that does not start 01 is wrong the
+  // moment the eleventh digit lands, without waiting for the shopper to leave the field.
+  const phoneIssue = (value, required) => {
+    const raw = String(value || '').trim();
+    if (!raw) return required ? t('checkout.phoneRequired') : '';
+    return PHONE_PATTERN.test(normalizePhone(raw)) ? '' : t('checkout.phoneInvalid');
+  };
+  const livePhoneError = () => {
+    const raw = String(form.phone || '').trim();
+    const shown = phoneIssue(form.phone, true);
+    if (!shown) return '';
+    if (!raw) return touched.phone ? shown : '';
+    return normalizePhone(raw).length >= 11 || touched.phone ? shown : '';
+  };
+  const livePhone2Error = () => {
+    const raw = String(form.phone2 || '').trim();
+    if (!raw) return '';
+    const shown = phoneIssue(form.phone2, false);
+    return shown && (normalizePhone(raw).length >= 11 || touched.phone2) ? shown : '';
+  };
+
   const validate = () => {
     const next = {};
     if (form.name.trim().length < 2) next.name = t('checkout.nameShort');
-    if (!/^01[0125]\d{8}$/.test(normalizePhone(form.phone))) next.phone = t('checkout.phoneInvalid');
+    const p1 = phoneIssue(form.phone, true);
+    if (p1) next.phone = p1;
+    const p2 = phoneIssue(form.phone2, false);
+    if (p2) next.phone2 = p2;
     if (!chosen) next.governorate = t('checkout.governorateRequired');
     if (form.address.trim().length < 10) next.address = t('checkout.addressShort');
     setErrors(next);
+    setTouched({ phone: true, phone2: true });
     return Object.keys(next).length === 0;
   };
 
@@ -121,6 +158,7 @@ export default function Checkout() {
         customer: {
           name: form.name.trim(),
           phone: normalizePhone(form.phone),
+          phone2: form.phone2.trim() ? normalizePhone(form.phone2) : '',
           governorate: form.governorate,
           address: form.address.trim(),
           notes: form.notes.trim(),
@@ -139,7 +177,8 @@ export default function Checkout() {
         customer: o.customer,
         s: {
           hello: t('orderMsg.hello'), subtotal: t('orderMsg.subtotal'), shipping: t('orderMsg.shipping'), total: t('orderMsg.total'),
-          name: t('orderMsg.name'), phone: t('orderMsg.phone'), governorate: t('orderMsg.governorate'),
+          shippingTbd: t('orderMsg.shippingTbd'), shippingIncluded: t('orderMsg.shippingIncluded'),
+          name: t('orderMsg.name'), phone: t('orderMsg.phone'), phone2: t('orderMsg.phone2'), governorate: t('orderMsg.governorate'),
           address: t('orderMsg.address'), notes: t('orderMsg.notes'), bye: t('orderMsg.bye'), currency: t('currency'),
         },
       });
@@ -166,6 +205,7 @@ export default function Checkout() {
           const key = d.path.split('.').pop();
           if (key === 'name') next.name = t('checkout.nameShort');
           if (key === 'phone') next.phone = t('checkout.phoneInvalid');
+          if (key === 'phone2') next.phone2 = t('checkout.phoneInvalid');
           if (key === 'governorate') next.governorate = t('checkout.governorateRequired');
           if (key === 'address') next.address = t('checkout.addressShort');
         });
@@ -197,8 +237,12 @@ export default function Checkout() {
           <dl className="mt-5 space-y-1 text-sm">
             <div className="flex justify-between gap-4"><dt>{t('checkout.code')}</dt><dd className="font-bold" dir="ltr">{order.code}</dd></div>
             <div className="flex justify-between gap-4"><dt>{t('checkout.subtotal')}</dt><dd><Price value={order.subtotalEGP} /></dd></div>
-            <div className="flex justify-between gap-4"><dt>{t('checkout.shipping')}</dt><dd><Price value={order.shippingEGP} /></dd></div>
+            <div className="flex justify-between gap-4">
+              <dt>{t('checkout.shipping')}</dt>
+              <dd>{order.shippingEGP == null ? <span className="text-ink/70">{t('checkout.shippingTbd')}</span> : <Price value={order.shippingEGP} />}</dd>
+            </div>
             <div className="flex justify-between gap-4 text-base"><dt className="font-bold">{t('checkout.total')}</dt><dd className="font-bold"><Price value={order.totalEGP} /></dd></div>
+            {order.shippingEGP == null && <p className="text-end text-sm text-ink/70">{t('checkout.totalBeforeShipping')}</p>}
           </dl>
           {waUrl && (
             <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn-primary mt-5 w-full">
@@ -245,9 +289,31 @@ export default function Checkout() {
 
           <div>
             <label htmlFor="co-phone" className="font-semibold text-olive-deep">{t('checkout.phone')}</label>
-            <input id="co-phone" name="phone" type="tel" inputMode="tel" dir="ltr" className={field} value={form.phone} onChange={set('phone')} maxLength={20}
-              placeholder={t('checkout.phonePlaceholder')} autoComplete="tel" required aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? undefined : 'co-phone-hint'} />
-            {errors.phone ? err('phone') : <p id="co-phone-hint" className="mt-1 text-sm text-ink/70">{t('checkout.phoneHint')}</p>}
+            <input id="co-phone" name="phone" type="tel" inputMode="tel" dir="ltr" className={field} value={form.phone}
+              onChange={set('phone')} onBlur={() => setTouched((x) => ({ ...x, phone: true }))} maxLength={20}
+              placeholder={t('checkout.phonePlaceholder')} autoComplete="tel" required
+              aria-invalid={Boolean(livePhoneError() || errors.phone)} aria-describedby={(livePhoneError() || errors.phone) ? undefined : 'co-phone-hint'} />
+            {(livePhoneError() || errors.phone)
+              ? <p role="alert" className="mt-1 text-sm font-semibold text-ink">{livePhoneError() || errors.phone}</p>
+              : <p id="co-phone-hint" className="mt-1 text-sm text-ink/70">{t('checkout.phoneHint')}</p>}
+
+            {!showPhone2 ? (
+              <button type="button" onClick={() => setShowPhone2(true)}
+                className="mt-2 min-h-[44px] text-sm font-semibold text-olive-deep underline underline-offset-4">
+                {t('checkout.addPhone2')}
+              </button>
+            ) : (
+              <div className="mt-4">
+                <label htmlFor="co-phone2" className="font-semibold text-olive-deep">{t('checkout.phone2')}</label>
+                <input id="co-phone2" name="phone2" type="tel" inputMode="tel" dir="ltr" className={field} value={form.phone2}
+                  onChange={set('phone2')} onBlur={() => setTouched((x) => ({ ...x, phone2: true }))} maxLength={20}
+                  placeholder={t('checkout.phonePlaceholder')} autoComplete="tel-national"
+                  aria-invalid={Boolean(livePhone2Error() || errors.phone2)} />
+                {(livePhone2Error() || errors.phone2) && <p role="alert" className="mt-1 text-sm font-semibold text-ink">{livePhone2Error() || errors.phone2}</p>}
+                <button type="button" onClick={() => { setShowPhone2(false); setForm((f) => ({ ...f, phone2: '' })); setErrors((x) => ({ ...x, phone2: undefined })); }}
+                  className="mt-1 text-sm text-ink/70 underline underline-offset-4">{t('checkout.removePhone2')}</button>
+              </div>
+            )}
           </div>
 
           <div>
@@ -255,7 +321,7 @@ export default function Checkout() {
             <select id="co-gov" name="governorate" className={field} value={form.governorate} onChange={set('governorate')} required aria-invalid={Boolean(errors.governorate)}>
               <option value="">{t('checkout.chooseGovernorate')}</option>
               {governorates.map((g) => (
-                <option key={g.slug} value={g.slug}>{govName(g)} — {g.feeEGP} {t('currency')}</option>
+                <option key={g.slug} value={g.slug}>{govName(g)}</option>
               ))}
             </select>
             {err('governorate')}
@@ -272,6 +338,8 @@ export default function Checkout() {
             <label htmlFor="co-notes" className="font-semibold text-olive-deep">{t('checkout.notes')}</label>
             <textarea id="co-notes" name="notes" rows={2} className={field} value={form.notes} onChange={set('notes')} maxLength={NOTES_MAX} placeholder={t('checkout.notesPlaceholder')} />
           </div>
+
+          <OrderTotals t={t} subtotal={subtotal} chosen={chosen} shippingEGP={shippingEGP} total={total} govName={govName} />
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <Link to="/cart" className="inline-flex items-center gap-1.5 text-sm font-semibold text-olive-deep underline-offset-4 hover:underline">
@@ -303,18 +371,12 @@ export default function Checkout() {
             ))}
           </ul>
 
-          <dl className="rule mt-2 space-y-1 pt-4">
-            <div className="flex justify-between gap-4"><dt>{t('checkout.subtotal')}</dt><dd><Price value={subtotal} /></dd></div>
-            <div className="flex justify-between gap-4">
-              <dt>{chosen ? t('checkout.shippingTo', { gov: govName(chosen) }) : t('checkout.shipping')}</dt>
-              <dd><Price value={shippingEGP} /></dd>
-            </div>
-            <div className="flex justify-between gap-4 pt-2 text-lg"><dt className="font-bold text-olive-deep">{t('checkout.total')}</dt><dd data-testid="checkout-total"><Price value={total} /></dd></div>
-          </dl>
+          <OrderTotals t={t} subtotal={subtotal} chosen={chosen} shippingEGP={shippingEGP} total={total} govName={govName} />
 
           <div className="rule mt-4 pt-4 text-sm">
             <p className="font-semibold text-olive-deep">{form.name}</p>
             <p dir="ltr" className="text-start"><bdi>{normalizePhone(form.phone)}</bdi></p>
+            {form.phone2.trim() && <p dir="ltr" className="text-start"><bdi>{normalizePhone(form.phone2)}</bdi></p>}
             <p>{govName(chosen)} — {form.address}</p>
             {form.notes && <p className="text-ink/80">{form.notes}</p>}
           </div>
@@ -331,5 +393,27 @@ export default function Checkout() {
         </div>
       )}
     </div>
+  );
+}
+
+// The money block used on both steps. Shipping is a number only once a governorate with a rate is
+// chosen; otherwise it says what it is instead of showing 0 EGP.
+function OrderTotals({ t, subtotal, chosen, shippingEGP, total, govName }) {
+  const shipping = !chosen ? t('cart.shippingNote') : shippingEGP == null ? t('checkout.shippingTbd') : null;
+  return (
+    <dl className="rule mt-6 space-y-1 pt-4">
+      <div className="flex justify-between gap-4"><dt>{t('checkout.subtotal')}</dt><dd><Price value={subtotal} /></dd></div>
+      <div className="flex justify-between gap-4">
+        <dt>{chosen ? t('checkout.shippingTo', { gov: govName(chosen) }) : t('checkout.shipping')}</dt>
+        <dd>{shipping ? <span className="text-ink/70">{shipping}</span> : <Price value={shippingEGP} />}</dd>
+      </div>
+      <div className="flex justify-between gap-4 pt-2 text-lg">
+        <dt className="font-bold text-olive-deep">{t('checkout.total')}</dt>
+        <dd data-testid="checkout-total"><Price value={total} /></dd>
+      </div>
+      {chosen && (
+        <p className="text-end text-sm text-ink/70">{shippingEGP == null ? t('checkout.totalBeforeShipping') : t('checkout.shippingIncluded')}</p>
+      )}
+    </dl>
   );
 }

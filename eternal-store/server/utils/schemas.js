@@ -99,29 +99,48 @@ const cartCheck = z.object({
 });
 
 // ---- orders ---------------------------------------------------------------
-// Egyptian mobile: 010/011/012/015 + 8 digits. Accepts the +20 / 0020 spellings and stores one shape.
+// Egyptian mobile: 11 digits starting 01. Arabic-Indic digits are converted first, so a number typed
+// on an Arabic keyboard is the same number, and the +20 / 0020 spellings are stored as 01…
+const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
+const toWesternDigits = (v) =>
+  String(v || '').replace(ARABIC_DIGITS, (d) => {
+    const code = d.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
+
 const normalizePhone = (v) =>
-  String(v || '')
+  toWesternDigits(v)
     .replace(/[\s()\-.]/g, '')
     .replace(/^(?:\+?20|0020)/, '0');
+
+const PHONE_PATTERN = /^01\d{9}$/;
 
 const phone = z
   .string()
   .trim()
   .max(20)
   .transform(normalizePhone)
-  .refine((v) => /^01[0125]\d{8}$/.test(v), 'Enter an Egyptian mobile number, for example 01012345678');
+  .refine((v) => PHONE_PATTERN.test(v), 'Enter an Egyptian mobile number, for example 01012345678');
 
 const orderCreate = z.object({
   items: cartCheck.shape.items,
   customer: z.object({
     name: text(80, 2),
     phone,
+    // A second delivery number is optional and independent of the WhatsApp number.
+    phone2: z.union([phone, z.literal('')]).optional().default(''),
     governorate: z.string().trim().max(40).refine((v) => Boolean(findGovernorate(v)), 'Choose a governorate'),
     address: text(300, 10),
     notes: text(300).optional().default(''),
   }),
   lang: z.enum(['ar', 'en']).optional().default('ar'),
+});
+
+// Delivery rates as the admin panel sends them: { cairo: 60, aswan: 85 } with blank rows omitted.
+const shippingRates = z.object({
+  rates: z
+    .record(z.string().max(40), z.number().int().min(0).max(9999).nullable())
+    .refine((r) => Object.keys(r).every((slug) => Boolean(findGovernorate(slug))), 'Unknown governorate'),
 });
 
 const ORDER_STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
@@ -135,4 +154,7 @@ const orderQuery = z.object({
   limit: z.coerce.number().int().min(1).max(60).optional().default(20),
 });
 
-module.exports = { login, category, product, productPatchFlags, productQuery, cartCheck, orderCreate, orderStatus, orderQuery, ORDER_STATUSES };
+module.exports = {
+  login, category, product, productPatchFlags, productQuery, cartCheck, orderCreate, orderStatus, orderQuery,
+  shippingRates, ORDER_STATUSES, normalizePhone, toWesternDigits, PHONE_PATTERN,
+};

@@ -133,9 +133,10 @@ export default function Cart() {
 
       <div className="rule mt-2 max-w-md pt-4 md:ms-auto">
         <p className="flex items-baseline justify-between text-xl">
-          <span className="font-bold text-olive-deep">{t('cart.total')}</span>
+          <span className="font-bold text-olive-deep">{t('cart.subtotal')}</span>
           <span data-testid="cart-total"><Price value={total} /></span>
         </p>
+        <p className="mt-1 text-sm text-ink/80">{t('cart.shippingNote')}</p>
         {blocked && <p role="alert" className="mt-3 font-semibold">{t('cart.removeToOrder')}</p>}
         {blocked ? (
           <button type="button" disabled className="btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:border-ink/40 disabled:bg-transparent disabled:text-ink/70">

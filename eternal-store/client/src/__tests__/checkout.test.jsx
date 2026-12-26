@@ -133,14 +133,14 @@ describe('checkout', () => {
     await ready();
     fireEvent.click(screen.getByRole('button', { name: /مراجعة الطلب/ }));
     await screen.findByText('اكتب الاسم بالكامل.');
-    expect(screen.getByText('رقم موبايل مصري يبدأ بـ 010 أو 011 أو 012 أو 015.')).toBeTruthy();
+    expect(screen.getByText('اكتب رقم الموبايل.')).toBeTruthy();
     expect(screen.getByText('اختر المحافظة.')).toBeTruthy();
     expect(screen.getByText('اكتب العنوان بالتفصيل (١٠ حروف على الأقل).')).toBeTruthy();
     expect(screen.queryByText('راجع طلبك قبل التأكيد')).toBeNull();
 
     fill({ phone: '12345', address: 'بيت' });
     fireEvent.click(screen.getByRole('button', { name: /مراجعة الطلب/ }));
-    await screen.findByText('رقم موبايل مصري يبدأ بـ 010 أو 011 أو 012 أو 015.');
+    await screen.findByText('رقم موبايل من 11 رقم يبدأ بـ 01.');
     expect(orderCalls()).toHaveLength(0);
   });
 
@@ -154,6 +154,67 @@ describe('checkout', () => {
     fireEvent.click(screen.getByRole('button', { name: /تأكيد الطلب/ }));
     await waitFor(() => expect(orderCalls()).toHaveLength(1));
     expect(orderCalls()[0].body.customer.phone).toBe('01055789537');
+  });
+
+  it('a governorate with no rate shows «يُحدَّد عند التأكيد» and adds no number to the total', async () => {
+    seedCart([line('rosemary-oil', '60ml', 2)]);
+    view('/checkout');
+    await ready();
+    fill({ governorate: 'matrouh' });
+    fireEvent.click(screen.getByRole('button', { name: /مراجعة الطلب/ }));
+    await screen.findByText('راجع طلبك قبل التأكيد');
+
+    expect(screen.getAllByText('يُحدَّد عند التأكيد').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('checkout-total').textContent).toContain('340'); // subtotal only
+    expect(screen.queryByText('شامل الشحن')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /تأكيد الطلب/ }));
+    await waitFor(() => expect(opened).toHaveBeenCalled());
+    const text = waText();
+    expect(text).toContain('الشحن (مطروح): يُحدَّد عند التأكيد');
+    expect(text).toContain('الإجمالي: 340 EGP');
+  });
+
+  it('the delivery number is second, with its delivery-only hint, and the second number is optional', async () => {
+    seedCart([line('rosemary-oil', '60ml', 2)]);
+    view('/checkout');
+    await ready();
+
+    // name, then the mobile, then the governorate
+    const labels = screen.getAllByRole('textbox').map((el) => el.id);
+    expect(labels.slice(0, 2)).toEqual(['co-name', 'co-phone']);
+    expect(screen.getByText('للتواصل بخصوص التوصيل فقط')).toBeTruthy();
+    expect(screen.queryByLabelText('رقم آخر للتوصيل')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '+ رقم آخر للتوصيل' }));
+    fireEvent.change(screen.getByLabelText('رقم آخر للتوصيل'), { target: { value: '01234567890' } });
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: /مراجعة الطلب/ }));
+    await screen.findByText('راجع طلبك قبل التأكيد');
+    fireEvent.click(screen.getByRole('button', { name: /تأكيد الطلب/ }));
+    await waitFor(() => expect(orderCalls()).toHaveLength(1));
+    expect(orderCalls()[0].body.customer.phone2).toBe('01234567890');
+  });
+
+  it('a mobile typed in Arabic-Indic digits is accepted and sent as Western digits', async () => {
+    seedCart([line('rosemary-oil', '30ml', 1)]);
+    view('/checkout');
+    await ready();
+    fill({ phone: '٠١٠٥٥٧٨٩٥٣٧' });
+    fireEvent.click(screen.getByRole('button', { name: /مراجعة الطلب/ }));
+    await screen.findByText('راجع طلبك قبل التأكيد');
+    fireEvent.click(screen.getByRole('button', { name: /تأكيد الطلب/ }));
+    await waitFor(() => expect(orderCalls()).toHaveLength(1));
+    expect(orderCalls()[0].body.customer.phone).toBe('01055789537');
+  });
+
+  it('an 11-digit number that does not start 01 is flagged as soon as it is typed', async () => {
+    seedCart([line('rosemary-oil', '30ml', 1)]);
+    view('/checkout');
+    await ready();
+    fill({ phone: '05123456789' });
+    expect(await screen.findByText('رقم موبايل من 11 رقم يبدأ بـ 01.')).toBeTruthy();
+    expect(screen.queryByText('راجع طلبك قبل التأكيد')).toBeNull();
   });
 
   it('if the cart changed on the server, nothing is recorded and the shopper is sent back to the cart', async () => {

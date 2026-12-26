@@ -34,9 +34,16 @@ export const state = { failProducts: false, failValidate: false, price: {}, stoc
 // Orders the mock server has recorded, newest first.
 export const orders = [];
 export const GOVS = [
-  { slug: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', feeEGP: 60 },
-  { slug: 'giza', nameAr: 'الجيزة', nameEn: 'Giza', feeEGP: 60 },
-  { slug: 'aswan', nameAr: 'أسوان', nameEn: 'Aswan', feeEGP: 85 },
+  { slug: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', zone: 'cairo', feeEGP: 60 },
+  { slug: 'giza', nameAr: 'الجيزة', nameEn: 'Giza', zone: 'cairo', feeEGP: 60 },
+  { slug: 'aswan', nameAr: 'أسوان', nameEn: 'Aswan', zone: 'upper', feeEGP: 85 },
+  // A governorate the brand has not priced yet: no fee, so the site must say so instead of a number.
+  { slug: 'matrouh', nameAr: 'مطروح', nameEn: 'Matrouh', zone: 'remote', feeEGP: null },
+];
+export const ZONES = [
+  { slug: 'cairo', nameAr: 'القاهرة الكبرى', nameEn: 'Greater Cairo' },
+  { slug: 'upper', nameAr: 'الصعيد', nameEn: 'Upper Egypt' },
+  { slug: 'remote', nameAr: 'المحافظات الحدودية', nameEn: 'Frontier governorates' },
 ];
 export const ADMIN = { email: 'admin@x.com', password: 'secret-pass-123' };
 export const calls = []; // [{ url, method, body }]
@@ -141,8 +148,9 @@ export function resetMock() {
         customer: { ...body.customer, governorateAr: gov.nameAr, governorateEn: gov.nameEn },
         items: lines.map(({ available, reason, ...rest }) => rest),
         subtotalEGP: subtotal,
-        shippingEGP: gov.feeEGP,
-        totalEGP: subtotal + gov.feeEGP,
+        shippingEGP: gov.feeEGP ?? null,
+        shippingPending: gov.feeEGP == null,
+        totalEGP: subtotal + (gov.feeEGP || 0),
       };
       orders.unshift(order);
       return json({ order }, 201);
@@ -169,6 +177,15 @@ export function resetMock() {
         return json({ order: o });
       }
       return json({ order: o });
+    }
+
+    if (u.pathname === '/api/admin/settings/shipping') {
+      if (!state.admin || state.expire) return json({ error: 'UNAUTHENTICATED', message: 'Login required' }, 401);
+      if (method === 'PUT') {
+        GOVS.forEach((g) => { g.feeEGP = body.rates[g.slug] ?? null; });
+        state.shippingSaved = true;
+      }
+      return json({ rates: Object.fromEntries(GOVS.filter((g) => g.feeEGP != null).map((g) => [g.slug, g.feeEGP])), governorates: GOVS, zones: ZONES, total: GOVS.length, priced: GOVS.filter((g) => g.feeEGP != null).length });
     }
 
     if (u.pathname === '/api/config') return json({ whatsappNumber: '201556777696' });

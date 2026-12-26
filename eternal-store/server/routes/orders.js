@@ -5,7 +5,7 @@ const Order = require('../models/Order');
 const validate = require('../middleware/validate');
 const S = require('../utils/schemas');
 const { priceCart } = require('../utils/cartLines');
-const { findGovernorate, shippingFee, listGovernorates } = require('../config/shipping');
+const { findGovernorate, feeFor, listGovernorates, readRates } = require('../config/shipping');
 const { orderLimiter } = require('../middleware/rateLimit');
 
 const { newCode } = require('../utils/orderCode');
@@ -26,11 +26,21 @@ const forClient = (o) => ({
     lineTotalEGP: i.lineTotalEGP,
   })),
   subtotalEGP: o.subtotalEGP,
-  shippingEGP: o.shippingEGP,
+  shippingEGP: o.shippingEGP ?? null,
+  shippingPending: Boolean(o.shippingPending),
   totalEGP: o.totalEGP,
 });
 
-router.get('/governorates', (req, res) => res.json({ governorates: listGovernorates(), currency: 'EGP' }));
+// feeEGP is null for a governorate the brand has not priced yet; the storefront says so instead of
+// showing a number nobody confirmed.
+router.get('/governorates', async (req, res, next) => {
+  try {
+    const rates = await readRates();
+    res.json({ governorates: listGovernorates(rates), currency: 'EGP' });
+  } catch (e) {
+    next(e);
+  }
+});
 
 // Place an order. Prices and stock are re-read here, never taken from the client, and the delivery fee
 // comes from the governorate table. A changed cart comes back as 409 so the shopper can see it first.
@@ -50,8 +60,7 @@ router.post('/', orderLimiter, validate(S.orderCreate), async (req, res, next) =
     }
 
     const gov = findGovernorate(customer.governorate);
-    const shippingEGP = shippingFee(customer.governorate);
-    if (!gov || shippingEGP == null) {
+    if (!gov) {
       return res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'Invalid input',
@@ -59,11 +68,18 @@ router.post('/', orderLimiter, validate(S.orderCreate), async (req, res, next) =
       });
     }
 
+    // A governorate with no rate still takes an order: the shipping is left open and settled when the
+    // shop confirms, so the customer is never quoted a fee the brand has not set.
+    const rates = await readRates();
+    const shippingEGP = feeFor(rates, gov.slug);
+    const shippingPending = shippingEGP == null;
+
     const subtotalEGP = priced.total;
     const payload = {
       customer: {
         name: customer.name,
         phone: customer.phone,
+        phone2: customer.phone2 || '',
         governorate: gov.slug,
         governorateAr: gov.nameAr,
         governorateEn: gov.nameEn,
@@ -85,7 +101,8 @@ router.post('/', orderLimiter, validate(S.orderCreate), async (req, res, next) =
       })),
       subtotalEGP,
       shippingEGP,
-      totalEGP: subtotalEGP + shippingEGP,
+      shippingPending,
+      totalEGP: subtotalEGP + (shippingPending ? 0 : shippingEGP),
       lang,
     };
 

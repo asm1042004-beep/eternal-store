@@ -1,17 +1,22 @@
-// Delivery is cash-on-delivery and priced by governorate, in four zones. Every order pays one fee,
-// whatever its size. The storefront, the order total and the admin panel all read this file, so a
-// rate change is one edit here and nothing else.
+// Delivery is cash-on-delivery and priced per governorate.
 //
-// ⚠️ THE FEES BELOW ARE THE BRAND'S DELIVERY RATES. They must be confirmed by the brand before the
-// store takes real orders: a wrong number is a wrong price on a customer's order.
-const ZONES = {
-  cairo: 60, // القاهرة والجيزة والقليوبية
-  delta: 70, // الإسكندرية والدلتا والقناة
-  upper: 85, // الصعيد
-  remote: 110, // المناطق البعيدة
+// The fees are NOT in this file. The brand sets them in the admin panel (الشحن), and the table ships
+// EMPTY: a number nobody confirmed would read to a customer as a real quote. A governorate with no
+// rate is shown as «يُحدَّد عند التأكيد» and its order is recorded with the shipping still open.
+//
+// Slugs are what the client sends back; the fee is always looked up here, never trusted from the client.
+const Setting = require('../models/Setting');
+
+const SETTING_KEY = 'shippingRates';
+
+// Groups for the admin table only. They carry no price of their own.
+const ZONE_LABELS = {
+  cairo: { nameAr: 'القاهرة الكبرى', nameEn: 'Greater Cairo' },
+  delta: { nameAr: 'الإسكندرية والدلتا والقناة', nameEn: 'Alexandria, Delta & Canal' },
+  upper: { nameAr: 'الصعيد', nameEn: 'Upper Egypt' },
+  remote: { nameAr: 'المحافظات الحدودية', nameEn: 'Frontier governorates' },
 };
 
-// slug is what the client sends back; the fee is always looked up here, never trusted from the client.
 const GOVERNORATES = [
   { slug: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', zone: 'cairo' },
   { slug: 'giza', nameAr: 'الجيزة', nameEn: 'Giza', zone: 'cairo' },
@@ -44,16 +49,74 @@ const GOVERNORATES = [
 
 const bySlug = new Map(GOVERNORATES.map((g) => [g.slug, g]));
 
-// The list the storefront shows, with the fee already resolved.
-const listGovernorates = () =>
-  GOVERNORATES.map((g) => ({ slug: g.slug, nameAr: g.nameAr, nameEn: g.nameEn, feeEGP: ZONES[g.zone] }));
-
 const findGovernorate = (slug) => bySlug.get(String(slug || '')) || null;
 
-// null means "not a governorate we deliver to", which the order route answers with a 400.
-const shippingFee = (slug) => {
-  const g = findGovernorate(slug);
-  return g ? ZONES[g.zone] : null;
+// Keep only slugs we deliver to and fees that are real numbers. Anything else is dropped, so a bad
+// admin payload can never put a nonsense price in front of a customer.
+const cleanRates = (raw) => {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  Object.entries(raw).forEach(([slug, fee]) => {
+    if (!bySlug.has(slug)) return;
+    const n = typeof fee === 'string' ? Number(fee) : fee;
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 9999) return;
+    out[slug] = Math.round(n);
+  });
+  return out;
 };
 
-module.exports = { ZONES, GOVERNORATES, listGovernorates, findGovernorate, shippingFee };
+// One small document, read on the order path. Cached briefly so a busy minute is not 200 identical
+// queries; saving from the admin panel refreshes the cache immediately.
+let cache = { at: 0, rates: {} };
+const TTL_MS = 30_000;
+
+const readRates = async () => {
+  if (Date.now() - cache.at < TTL_MS) return cache.rates;
+  let doc = null;
+  try {
+    doc = await Setting.findOne({ key: SETTING_KEY }).lean();
+  } catch {
+    // A settings read that fails must not price an order: treat it as "no rates set".
+    doc = null;
+  }
+  cache = { at: Date.now(), rates: cleanRates(doc && doc.value) };
+  return cache.rates;
+};
+
+const saveRates = async (raw) => {
+  const rates = cleanRates(raw);
+  await Setting.findOneAndUpdate({ key: SETTING_KEY }, { $set: { value: rates } }, { upsert: true });
+  cache = { at: Date.now(), rates };
+  return rates;
+};
+
+const clearCache = () => { cache = { at: 0, rates: {} }; };
+
+// The list the storefront shows. feeEGP is null when the brand has not set that governorate yet.
+const listGovernorates = (rates = {}) =>
+  GOVERNORATES.map((g) => ({
+    slug: g.slug,
+    nameAr: g.nameAr,
+    nameEn: g.nameEn,
+    zone: g.zone,
+    feeEGP: Number.isFinite(rates[g.slug]) ? rates[g.slug] : null,
+  }));
+
+// null means "no rate set", which the storefront shows as «يُحدَّد عند التأكيد».
+const feeFor = (rates, slug) => {
+  const v = rates && rates[String(slug || '')];
+  return Number.isFinite(v) ? v : null;
+};
+
+module.exports = {
+  SETTING_KEY,
+  ZONE_LABELS,
+  GOVERNORATES,
+  findGovernorate,
+  listGovernorates,
+  feeFor,
+  readRates,
+  saveRates,
+  clearCache,
+  cleanRates,
+};

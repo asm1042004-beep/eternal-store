@@ -8,6 +8,7 @@ const path = require('path');
 const Admin = require('../models/Admin');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
+const Setting = require('../models/Setting');
 const app = require('../app');
 
 const ID = 'a'.repeat(24);
@@ -25,7 +26,7 @@ test.after(() => srv.close());
 const call = (method, url, body, auth = true) => fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(auth ? { cookie } : {}) }, body: body && JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
 
 test('every admin write route requires the session cookie', async () => {
-  for (const [m, u] of [['POST', '/api/products'], ['PUT', `/api/products/${ID}`], ['PATCH', `/api/products/${ID}/flags`], ['DELETE', `/api/products/${ID}`], ['POST', '/api/categories'], ['PUT', `/api/categories/${ID}`], ['DELETE', `/api/categories/${ID}`], ['POST', '/api/uploads']]) {
+  for (const [m, u] of [['POST', '/api/products'], ['PUT', `/api/products/${ID}`], ['PATCH', `/api/products/${ID}/flags`], ['DELETE', `/api/products/${ID}`], ['POST', '/api/categories'], ['PUT', `/api/categories/${ID}`], ['DELETE', `/api/categories/${ID}`], ['POST', '/api/uploads'], ['PUT', '/api/admin/settings/shipping']]) {
     assert.equal((await call(m, u, {}, false)).status, 401, `${m} ${u}`);
   }
 });
@@ -79,4 +80,28 @@ test('admin pages are marked noindex', async () => {
   const r = await fetch(`${base}/admin/products`);
   // Without a built client there is no SPA fallback (404), but the header is set before routing.
   assert.match(r.headers.get('x-robots-tag') || '', /noindex/);
+});
+
+test('the delivery rate table saves from the admin panel and refuses nonsense', async () => {
+  let saved;
+  Setting.findOne = () => ({ lean: async () => null }); // ships empty
+  Setting.findOneAndUpdate = async (filter, update) => { saved = update.$set.value; return { ...filter, ...update.$set }; };
+  const { clearCache } = require('../config/shipping');
+  clearCache();
+
+  const read = await call('GET', '/api/admin/settings/shipping');
+  assert.equal(read.status, 200);
+  assert.equal(read.body.governorates.length, 27);
+  assert.ok(read.body.governorates.every((g) => g.feeEGP === null), 'a fresh install has no prices');
+
+  const put = await call('PUT', '/api/admin/settings/shipping', { rates: { cairo: 70, aswan: 95 } });
+  assert.equal(put.status, 200);
+  assert.deepEqual(saved, { cairo: 70, aswan: 95 });
+  assert.equal(put.body.governorates.find((g) => g.slug === 'cairo').feeEGP, 70);
+
+  // A governorate we do not deliver to, or a fee that is not a number, is refused at the schema.
+  assert.equal((await call('PUT', '/api/admin/settings/shipping', { rates: { atlantis: 50 } })).status, 400);
+  assert.equal((await call('PUT', '/api/admin/settings/shipping', { rates: { cairo: -5 } })).status, 400);
+  assert.equal((await call('PUT', '/api/admin/settings/shipping', { rates: { cairo: 'free' } })).status, 400);
+  clearCache();
 });

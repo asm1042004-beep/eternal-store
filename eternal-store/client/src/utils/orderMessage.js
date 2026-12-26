@@ -23,6 +23,7 @@ export function buildOrderMessage({ lang, code, items, subtotalEGP, shippingEGP,
   const details = [
     `${s.name}: ${customer.name}`,
     `${s.phone}: ${customer.phone}`,
+    customer.phone2 ? `${s.phone2 || s.phone}: ${customer.phone2}` : '',
     `${s.governorate}: ${gov}`,
     `${s.address}: ${customer.address}`,
     customer.notes ? `${s.notes}: ${customer.notes}` : '',
@@ -34,8 +35,12 @@ export function buildOrderMessage({ lang, code, items, subtotalEGP, shippingEGP,
     ...lines,
     '',
     `${s.subtotal}: ${money(subtotalEGP)}`,
-    `${s.shipping.replace('{gov}', gov)}: ${money(shippingEGP)}`,
-    `${s.total}: ${money(totalEGP)}`,
+    shippingEGP == null
+      ? `${s.shipping.replace('{gov}', gov)}: ${s.shippingTbd}`
+      : `${s.shipping.replace('{gov}', gov)}: ${money(shippingEGP)}`,
+    shippingEGP == null
+      ? `${s.total}: ${money(totalEGP)} (${s.totalBeforeShipping || s.shippingTbd})`
+      : `${s.total}: ${money(totalEGP)} (${s.shippingIncluded})`,
     '',
     ...details,
     '',

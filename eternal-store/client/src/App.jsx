@@ -15,6 +15,7 @@ import AdminProductForm from './pages/admin/AdminProductForm';
 import AdminCategories from './pages/admin/AdminCategories';
 import AdminOrders from './pages/admin/AdminOrders';
 import AdminOrderDetail from './pages/admin/AdminOrderDetail';
+import AdminShipping from './pages/admin/AdminShipping';
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="products/new" element={<AdminProductForm />} />
           <Route path="products/:id" element={<AdminProductForm />} />
           <Route path="categories" element={<AdminCategories />} />
+          <Route path="shipping" element={<AdminShipping />} />
         </Route>
       </Route>
       <Route element={<Layout />}>

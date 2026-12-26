@@ -2,10 +2,13 @@
 process.env.MONGO_URI = 'mongodb://x/x';
 process.env.JWT_SECRET = 'x'.repeat(40);
 process.env.WHATSAPP_NUMBER = '201556777696';
+process.env.ORDER_RATE_LIMIT = '500'; // this file places more orders than a shopper would
 const test = require('node:test');
 const assert = require('node:assert');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
+const Setting = require('../models/Setting');
+const { clearCache } = require('../config/shipping');
 const { newCode, PATTERN } = require('../utils/orderCode');
 const app = require('../app');
 
@@ -15,6 +18,13 @@ const db = [
   { _id: B, slug: 'castor-oil', nameAr: 'زيت الخروع', nameEn: 'Castor Oil', images: [], inStock: false, options: [{ _id: O3, size: '30ml', priceEGP: 60 }] },
 ];
 Product.find = () => ({ lean: async () => db });
+
+// The delivery rates live in the settings document, not in code. Cairo and Aswan are priced here;
+// Matrouh is deliberately left unpriced, which is the state the shop ships in.
+const RATES = { cairo: 60, aswan: 85 };
+let savedSetting = null;
+Setting.findOne = () => ({ lean: async () => ({ key: 'shippingRates', value: RATES }) });
+Setting.findOneAndUpdate = async (filter, update) => { savedSetting = update.$set.value; return { ...filter, ...update.$set }; };
 
 // Records what the route tried to save, and fails the first attempt with a duplicate key when asked.
 const created = [];
@@ -27,20 +37,81 @@ Order.create = async (doc) => {
 };
 
 let base, srv;
-test.before(() => new Promise((r) => { srv = app.listen(0, () => { base = `http://localhost:${srv.address().port}`; r(); }); }));
+test.before(() => new Promise((r) => { clearCache(); srv = app.listen(0, () => { base = `http://localhost:${srv.address().port}`; r(); }); }));
 test.after(() => srv.close());
 
 const post = (body) => fetch(`${base}/api/orders`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
 const customer = (patch = {}) => ({ name: 'أحمد صلاح', phone: '01055789537', governorate: 'cairo', address: '٥ شارع الجمهورية، المنير، مشتول السوق', notes: '', ...patch });
 const order = (patch = {}) => ({ items: [{ productId: A, optionId: O2, qty: 2, size: '60ml' }], customer: customer(), lang: 'ar', ...patch });
 
-test('governorates carry their delivery fee', async () => {
+test('governorates carry their delivery fee, and an unpriced one carries null', async () => {
   const r = await fetch(`${base}/api/orders/governorates`).then((x) => x.json());
   assert.equal(r.governorates.length, 27);
   const cairo = r.governorates.find((g) => g.slug === 'cairo');
   const aswan = r.governorates.find((g) => g.slug === 'aswan');
-  assert.ok(cairo.feeEGP > 0 && aswan.feeEGP >= cairo.feeEGP);
+  const matrouh = r.governorates.find((g) => g.slug === 'matrouh');
+  assert.equal(cairo.feeEGP, 60);
+  assert.equal(aswan.feeEGP, 85);
+  assert.equal(matrouh.feeEGP, null); // no rate set: the site must not invent one
   assert.equal(cairo.nameAr, 'القاهرة');
+});
+
+test('with no rates saved at all, no governorate carries a number', async () => {
+  const stub = Setting.findOne;
+  Setting.findOne = () => ({ lean: async () => null });
+  clearCache();
+  try {
+    const r = await fetch(`${base}/api/orders/governorates`).then((x) => x.json());
+    assert.ok(r.governorates.every((g) => g.feeEGP === null), 'the table ships empty');
+  } finally {
+    Setting.findOne = stub;
+    clearCache();
+  }
+});
+
+test('a governorate with no rate still takes the order, with the shipping left open', async () => {
+  const { status, body } = await post(order({ customer: customer({ governorate: 'matrouh' }) }));
+  assert.equal(status, 201);
+  assert.equal(body.order.shippingEGP, null);
+  assert.equal(body.order.shippingPending, true);
+  assert.equal(body.order.totalEGP, 340); // subtotal only: nothing invented
+  const saved = created.at(-1);
+  assert.equal(saved.shippingEGP, null);
+  assert.equal(saved.shippingPending, true);
+});
+
+test('a second delivery number is optional and stored when given', async () => {
+  const none = await post(order());
+  assert.equal(none.status, 201);
+  assert.equal(none.body.order.customer.phone2, '');
+
+  const withTwo = await post(order({ customer: customer({ phone2: '٠١٢٣٤٥٦٧٨٩٠' }) }));
+  assert.equal(withTwo.status, 201);
+  assert.equal(withTwo.body.order.customer.phone2, '01234567890'); // Arabic-Indic digits stored as Western
+
+  const bad = await post(order({ customer: customer({ phone2: '12345' }) }));
+  assert.equal(bad.status, 400);
+  assert.ok(bad.body.details.some((d) => d.path === 'customer.phone2'));
+});
+
+test('an Arabic-Indic mobile number is accepted and stored as 01…', async () => {
+  const { status, body } = await post(order({ customer: customer({ phone: '٠١٠٥٥٧٨٩٥٣٧' }) }));
+  assert.equal(status, 201);
+  assert.equal(body.order.customer.phone, '01055789537');
+});
+
+test('the admin rate table saves only real numbers for governorates we deliver to', async () => {
+  const { saveRates, readRates, cleanRates } = require('../config/shipping');
+  assert.deepEqual(cleanRates({ cairo: '70', aswan: 90, atlantis: 50, matrouh: -1, giza: 'abc' }), { cairo: 70, aswan: 90 });
+  clearCache();
+  try {
+    const saved = await saveRates({ cairo: 65, aswan: 95 });
+    assert.deepEqual(saved, { cairo: 65, aswan: 95 });
+    assert.deepEqual(savedSetting, { cairo: 65, aswan: 95 });
+    assert.deepEqual(await readRates(), { cairo: 65, aswan: 95 });
+  } finally {
+    clearCache(); // the tests after this one read the stubbed table again
+  }
 });
 
 test('an order records the priced lines, the delivery fee and the grand total', async () => {
@@ -50,6 +121,7 @@ test('an order records the priced lines, the delivery fee and the grand total', 
   assert.match(o.code, /^ET-\d{6}-[2-9A-HJ-NP-Z]{4}$/);
   assert.equal(o.subtotalEGP, 340); // 2 × 170
   assert.equal(o.shippingEGP, 60); // Cairo
+  assert.equal(o.shippingPending, false);
   assert.equal(o.totalEGP, 400);
   assert.equal(o.items[0].size, '60ml');
   assert.equal(o.items[0].unitPriceEGP, 170);

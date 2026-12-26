@@ -23,9 +23,11 @@ const apiLimiter = rateLimit({
 });
 
 // Orders create a record the shop has to act on, so they are capped per IP as well.
+// 12 orders per connection per 10 minutes is plenty for a shopper and stops a script. The env override
+// exists so the test suite can place more than a dozen orders without tripping the limiter.
 const orderLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
-  limit: 12,
+  limit: Number(process.env.ORDER_RATE_LIMIT) || 12,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   handler: json('Too many orders from this connection. Try again in a few minutes.'),

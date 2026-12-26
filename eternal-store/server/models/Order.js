@@ -23,6 +23,7 @@ const customerSchema = new mongoose.Schema(
   {
     name: { type: String, trim: true, maxlength: 80, required: true },
     phone: { type: String, trim: true, maxlength: 20, required: true }, // 01xxxxxxxxx, already normalized
+    phone2: { type: String, trim: true, maxlength: 20, default: '' }, // optional second delivery number
     governorate: { type: String, trim: true, maxlength: 40, required: true }, // slug from config/shipping.js
     governorateAr: { type: String, trim: true, maxlength: 60, default: '' },
     governorateEn: { type: String, trim: true, maxlength: 60, default: '' },
@@ -44,7 +45,10 @@ const orderSchema = new mongoose.Schema(
       validate: [(v) => Array.isArray(v) && v.length >= 1 && v.length <= 50, 'An order needs 1 to 50 lines'],
     },
     subtotalEGP: { type: Number, required: true, min: 0 },
-    shippingEGP: { type: Number, required: true, min: 0 },
+    // null when the brand has not set a rate for that governorate yet: the order is still taken and
+    // the shipping is settled when the shop confirms. totalEGP is then the subtotal alone.
+    shippingEGP: { type: Number, default: null, min: 0 },
+    shippingPending: { type: Boolean, default: false },
     totalEGP: { type: Number, required: true, min: 0 },
     status: { type: String, enum: STATUSES, default: 'new', index: true },
     lang: { type: String, enum: ['ar', 'en'], default: 'ar' }, // the language the order was placed in
