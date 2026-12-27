@@ -146,7 +146,8 @@ export default function Checkout() {
     if (!validate()) return;
     setProblem('');
     setStep('review');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const scrollArea = document.getElementById('storefront-scroll');
+    if (scrollArea) scrollArea.scrollTop = 0;
   };
 
   const confirm = async () => {
@@ -188,7 +189,8 @@ export default function Checkout() {
       setWaUrl(url);
       setStep('done');
       clear();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const scrollArea = document.getElementById('storefront-scroll');
+      if (scrollArea) scrollArea.scrollTop = 0;
       if (url) {
         const w = window.open(url, '_blank');
         if (w) w.opener = null;
