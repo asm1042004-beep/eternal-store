@@ -140,6 +140,17 @@ describe('cart page', () => {
     await waitFor(() => expect(screen.getByRole('link', { name: /متابعة الطلب/ })).toBeTruthy());
   });
 
+  it('a product deleted from the shop is dropped from the cart, with a notice', async () => {
+    seedCart([line('rosemary-oil', '30ml'), line('castor-oil', '30ml')]);
+    state.gone.add('castor-oil');
+    view('/cart');
+    await screen.findByText(/لم يعد موجودًا في المتجر/);
+    expect(screen.getAllByTestId('cart-row')).toHaveLength(1);
+    expect(storedCart().map((i) => i.productId)).toEqual([ROSE()._id]);
+    expect(screen.getByTestId('cart-total').textContent).toContain('120');
+    expect(screen.getByRole('link', { name: /متابعة الطلب/ })).toBeTruthy();
+  });
+
   it('rechecks prices with the server when the cart opens', async () => {
     seedCart([line('rosemary-oil', '60ml', 2)]);
     view('/cart');

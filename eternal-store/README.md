@@ -31,7 +31,7 @@ eternal-store/
 ```bash
 npm run install:all                 # installs server + client dependencies
 cp server/.env.example server/.env  # then edit it (see below)
-npm run seed                        # creates the admin, 4 categories and 20 products
+npm run seed                        # creates the admin, 4 categories and 14 products
 ```
 
 ### Environment (`server/.env`)
@@ -179,7 +179,7 @@ start (and Render shows the reason in the log) if `JWT_SECRET`, `PUBLIC_URL` or 
 or still a localhost/placeholder value.
 
 **6. Seed once.** In the Render dashboard open *Shell* and run `npm run seed`. It creates the admin, the four
-categories and the 20 products. `npm run admin:reset` changes the admin password later without touching the
+categories and the 14 products. `npm run admin:reset` changes the admin password later without touching the
 catalog.
 
 **7. Check.** Open the site, add a product to the cart, press *Order via WhatsApp*, then sign in at `/admin`
@@ -208,9 +208,18 @@ categories/products, so it never overwrites your edits.
 - `npm run seed -- --reset` wipes admins, products and categories, then reseeds everything.
 - `npm run admin:reset` replaces the admin credentials from `.env` without touching the catalog (use it if you forget the password). It signs out any open admin session, because the account is recreated.
 
-The catalog comes from the Eternal price sheets (11 oils with 30/60 ml options, 5 camel milk creams, 2 AMRITA hair blends, 2 body scrubs).
+The catalog comes from the Eternal price sheets (11 oils with 30/60 ml options, 5 camel milk creams, 1 AMRITA hair blend, 1 body scrub with 2 types).
 Descriptions are draft cosmetic copy, and products use consistent placeholder art until you upload real photographs in Admin.
 Ingredient lists are filled in only where the sheets name the ingredient. Where one is missing the product page says so.
+
+### Shop order
+
+The shop grid opens in the order in `server/config/shelfOrder.js`, not in creation order. Every product
+photo is shot on the same backdrop, so two bottles with the same label colour look like the same product
+when they sit side by side; the list alternates label colour and category so neighbours always differ.
+A product missing from the list (one added from the admin panel) follows the listed ones, newest first.
+When the catalogue changes, re-cut the list. `sort=newest`, `best`, `price-asc` and `price-desc` still work
+through the shop's sort menu and the API.
 
 ## Admin panel
 
@@ -226,7 +235,8 @@ Open `/admin` and sign in with the seeded account. There is no public registrati
 
 1. The cart lives in the browser (`localStorage`): product id, size option, size name, quantity, and the price the shopper last saw.
 2. **Order via WhatsApp** first calls `POST /api/products/validate-cart`.
-   - Out-of-stock or deleted items block the order.
+   - Out-of-stock items block the order, and a size the admin removed stays visible with a note.
+   - A product deleted from the shop is dropped from the cart automatically, with a notice, instead of blocking the order.
    - If any price changed, the new price is shown and the order is **not** sent until the shopper presses the button again.
    - Otherwise WhatsApp opens with a prefilled message (items, sizes, quantities, unit and line prices, total), in the active language.
 

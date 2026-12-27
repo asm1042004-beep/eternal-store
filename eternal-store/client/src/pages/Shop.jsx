@@ -7,7 +7,7 @@ import ProductCard from '../components/product/ProductCard';
 import { CardSkeletons, ErrorBox, EmptyBox } from '../components/ui/States';
 import { SearchIcon, FilterIcon } from '../components/ui/Icons';
 
-const SORTS = ['newest', 'best', 'price-asc', 'price-desc'];
+const SORTS = ['shelf', 'best', 'price-asc', 'price-desc'];
 const PAGE_SIZE = 12;
 const digits = (v) => v.replace(/\D/g, '').slice(0, 6);
 
@@ -34,13 +34,13 @@ export default function Shop() {
   const category = sp.get('category') || '';
   const min = digits(sp.get('min') || '');
   const max = digits(sp.get('max') || '');
-  const sort = SORTS.includes(sp.get('sort')) ? sp.get('sort') : 'newest';
+  const sort = SORTS.includes(sp.get('sort')) ? sp.get('sort') : 'shelf';
   const page = Math.max(1, parseInt(sp.get('page'), 10) || 1);
 
   const update = (patch) => {
     const next = new URLSearchParams(sp);
     Object.entries(patch).forEach(([k, v]) => {
-      if (v === '' || v == null || (k === 'sort' && v === 'newest') || (k === 'page' && v === 1)) next.delete(k);
+      if (v === '' || v == null || (k === 'sort' && v === 'shelf') || (k === 'page' && v === 1)) next.delete(k);
       else next.set(k, v);
     });
     if (!('page' in patch)) next.delete('page');
@@ -60,7 +60,7 @@ export default function Shop() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.data]);
 
-  const hasFilters = Boolean(q || category || min || max || sort !== 'newest');
+  const hasFilters = Boolean(q || category || min || max || sort !== 'shelf');
   const clear = () => setSp({}, { replace: true });
   const total = list.data?.total ?? 0;
 

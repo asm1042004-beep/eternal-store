@@ -64,6 +64,11 @@ export function CartProvider({ children }) {
     setItems((prev) => prev.map((i) => (lineKey(i) === key ? { ...i, qty: q } : i)));
   }, []);
   const remove = useCallback((key) => setItems((prev) => prev.filter((i) => lineKey(i) !== key)), []);
+  // Drop several lines at once: the cart uses it for products the shop no longer has.
+  const removeMany = useCallback((keys) => {
+    const gone = new Set(keys);
+    setItems((prev) => prev.filter((i) => !gone.has(lineKey(i))));
+  }, []);
   const clear = useCallback(() => setItems([]), []);
   // fresh: { [lineKey]: priceEGP } from the latest server check.
   const syncPrices = useCallback((fresh) => {
@@ -79,7 +84,7 @@ export function CartProvider({ children }) {
   }, []);
 
   const count = useMemo(() => items.reduce((s, i) => s + i.qty, 0), [items]);
-  const value = useMemo(() => ({ items, count, add, setQty, remove, clear, syncPrices }), [items, count, add, setQty, remove, clear, syncPrices]);
+  const value = useMemo(() => ({ items, count, add, setQty, remove, removeMany, clear, syncPrices }), [items, count, add, setQty, remove, removeMany, clear, syncPrices]);
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 

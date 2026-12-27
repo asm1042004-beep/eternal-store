@@ -51,6 +51,17 @@ router.post('/', orderLimiter, validate(S.orderCreate), async (req, res, next) =
     const products = await Product.find({ _id: { $in: ids } }).lean();
     const priced = priceCart(items, new Map(products.map((p) => [String(p._id), p])));
 
+    // A line whose product was deleted after the shopper added it is dropped by priceCart; the order
+    // cannot be placed on the rest, because the shopper has not seen the new total.
+    if (priced.missing.length) {
+      return res.status(409).json({
+        error: 'CART_CHANGED',
+        message: 'Some items in the cart are no longer available at the same price',
+        items: priced.items,
+        missing: priced.missing,
+      });
+    }
+
     if (!priced.allAvailable) {
       return res.status(409).json({
         error: 'CART_CHANGED',

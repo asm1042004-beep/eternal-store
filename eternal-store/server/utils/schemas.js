@@ -76,7 +76,7 @@ const productQuery = z.object({
   category: slug.optional(), // category slug
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
-  sort: z.enum(['newest', 'price-asc', 'price-desc', 'best']).optional().default('newest'),
+  sort: z.enum(['shelf', 'newest', 'price-asc', 'price-desc', 'best']).optional().default('shelf'),
   featured: z.enum(['true', 'false']).optional(),
   bestSeller: z.enum(['true', 'false']).optional(),
   page: z.coerce.number().int().min(1).optional().default(1),

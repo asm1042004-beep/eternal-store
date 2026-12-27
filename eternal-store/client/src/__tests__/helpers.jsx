@@ -199,21 +199,25 @@ export function resetMock() {
     if (u.pathname === '/api/products/validate-cart') {
       if (state.failValidate) return json({ message: 'boom' }, 500);
       let total = 0;
-      const items = body.items.map((it) => {
+      const missing = [];
+      const items = [];
+      body.items.forEach((it) => {
         const p = products.find((x) => x._id === it.productId && !state.gone.has(x.slug));
         // Mirrors the server: match the option id, then the size the cart remembers, then a single-size product.
-        const o = p && (p.options.find((x) => x._id === it.optionId)
+        // A product that is gone is dropped from the cart instead of coming back as a line.
+        if (!p) { missing.push({ productId: it.productId, optionId: it.optionId }); return; }
+        const o = p.options.find((x) => x._id === it.optionId)
           || (it.size && p.options.find((x) => String(x.size || '').toLowerCase() === String(it.size).trim().toLowerCase()))
-          || (p.options.length === 1 ? p.options[0] : null));
-        if (!p || !o) return { ...it, available: false, reason: 'NOT_FOUND' };
+          || (p.options.length === 1 ? p.options[0] : null);
+        if (!o) { items.push({ ...it, available: false, reason: 'NOT_FOUND' }); return; }
         const priceEGP = state.price[o._id] ?? o.priceEGP;
         const inStock = state.stock[p.slug] ?? p.inStock;
         const info = { slug: p.slug, image: p.images[0], nameAr: p.nameAr, nameEn: p.nameEn, size: o.size, priceEGP, inStock };
-        if (!inStock) return { ...it, ...info, available: false, reason: 'OUT_OF_STOCK' };
+        if (!inStock) { items.push({ ...it, ...info, available: false, reason: 'OUT_OF_STOCK' }); return; }
         total += priceEGP * it.qty;
-        return { ...it, ...info, available: true, lineTotal: priceEGP * it.qty };
+        items.push({ ...it, ...info, available: true, lineTotal: priceEGP * it.qty });
       });
-      return json({ items, total, allAvailable: items.every((i) => i.available) });
+      return json({ items, total, allAvailable: items.every((i) => i.available), missing });
     }
 
     if (u.pathname === '/api/products') {

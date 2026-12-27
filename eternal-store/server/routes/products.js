@@ -9,6 +9,7 @@ const { requireAdmin } = require('../middleware/auth');
 const Media = require('../models/Media');
 
 const { priceCart } = require('../utils/cartLines');
+const SHELF_ORDER = require('../config/shelfOrder');
 const isId = (v) => /^[a-f\d]{24}$/i.test(v);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const SORTS = {
@@ -17,6 +18,13 @@ const SORTS = {
   'price-desc': { minPriceEGP: -1, _id: 1 },
   best: { isBestSeller: -1, isFeatured: -1, createdAt: -1 },
 };
+
+// Default shelf order: a curated list (config/shelfOrder.js), applied in memory over the filtered set
+// because it is not a database field. The shop holds a few dozen products, so the cap below only
+// guards against a filter that would pull an unbounded result.
+const SHELF_MAX = 500;
+const shelfRank = new Map(SHELF_ORDER.map((slug, i) => [slug, i]));
+const rank = (slug) => (shelfRank.has(slug) ? shelfRank.get(slug) : SHELF_ORDER.length);
 
 // Remove images we stored when they are no longer referenced: the /media/<id> rows in the database.
 // Placeholders and any other URL are never touched, and a failed delete is logged, never thrown.
@@ -54,6 +62,14 @@ router.get('/', validate(S.productQuery, 'query'), async (req, res, next) => {
     }
     if (q.featured) filter.isFeatured = q.featured === 'true';
     if (q.bestSeller) filter.isBestSeller = q.bestSeller === 'true';
+
+    if (q.sort === 'shelf') {
+      const all = await Product.find(filter).populate('category', 'slug nameAr nameEn').sort({ createdAt: -1 }).limit(SHELF_MAX).lean();
+      all.sort((a, b) => rank(a.slug) - rank(b.slug)); // stable: products off the list keep newest first
+      const start = (q.page - 1) * q.limit;
+      const total = await Product.countDocuments(filter);
+      return res.json({ products: all.slice(start, start + q.limit), total, page: q.page, pages: Math.ceil(total / q.limit) });
+    }
 
     const [products, total] = await Promise.all([
       Product.find(filter).populate('category', 'slug nameAr nameEn').sort(SORTS[q.sort]).skip((q.page - 1) * q.limit).limit(q.limit).lean(),

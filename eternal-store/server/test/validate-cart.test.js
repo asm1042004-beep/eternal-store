@@ -34,9 +34,19 @@ test('out-of-stock items are unavailable and not counted in the total', async ()
   assert.equal(body.total, 120);
   assert.equal(body.allAvailable, false);
 });
-test('unknown product or option -> NOT_FOUND', async () => {
-  const { body } = await post([{ productId: 'c'.repeat(24), optionId: O1, qty: 1 }, { productId: A, optionId: 'd'.repeat(24), qty: 1 }]);
-  assert.deepEqual(body.items.map((i) => i.reason), ['NOT_FOUND', 'NOT_FOUND']);
+test('a product that left the shop is dropped from the cart instead of blocking it', async () => {
+  const goneId = 'c'.repeat(24);
+  const { body } = await post([{ productId: goneId, optionId: O1, qty: 1 }, { productId: A, optionId: O1, qty: 1 }]);
+  assert.deepEqual(body.items.map((i) => i.slug), ['rosemary-oil']);
+  assert.deepEqual(body.missing, [{ productId: goneId, optionId: O1 }]);
+  assert.equal(body.total, 120);
+  assert.equal(body.allAvailable, true);
+});
+test('an option that no longer exists on a product that does is still a line, marked NOT_FOUND', async () => {
+  const { body } = await post([{ productId: A, optionId: 'd'.repeat(24), qty: 1 }]);
+  assert.equal(body.items[0].reason, 'NOT_FOUND');
+  assert.deepEqual(body.missing, []);
+  assert.equal(body.allAvailable, false);
 });
 test('rejects bad input', async () => {
   assert.equal((await post([])).status, 400);

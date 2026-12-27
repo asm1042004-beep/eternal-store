@@ -20,13 +20,26 @@ function resolveOption(product, item) {
 
 // items: [{ productId, optionId, qty, size }] as validated by the schema.
 // productsById: Map<string, product lean doc>
-// -> { items: [{ ...line, available, reason?, slug, image, nameAr, nameEn, size, label, priceEGP, lineTotal }], total, allAvailable }
+// -> { items: [{ ...line, available, reason?, slug, image, nameAr, nameEn, size, label, priceEGP, lineTotal }],
+//      total, allAvailable, missing: [{ productId, optionId }] }
+// A line whose product no longer exists is dropped: it comes back in `missing` so the cart can forget it
+// instead of showing a line nobody can buy. A product that exists but lost the chosen size stays a line
+// with reason NOT_FOUND, because there is still something to tell the shopper about it.
 function priceCart(items, productsById) {
   let total = 0;
-  const lines = items.map((it) => {
+  const missing = [];
+  const lines = [];
+  for (const it of items) {
     const p = productsById.get(String(it.productId));
-    const opt = p && resolveOption(p, it);
-    if (!p || !opt) return { ...it, available: false, reason: 'NOT_FOUND' };
+    if (!p) {
+      missing.push({ productId: it.productId, optionId: it.optionId });
+      continue;
+    }
+    const opt = resolveOption(p, it);
+    if (!opt) {
+      lines.push({ ...it, available: false, reason: 'NOT_FOUND' });
+      continue;
+    }
     const info = {
       slug: p.slug,
       image: opt.image || (p.images && p.images[0]) || '',
@@ -37,12 +50,15 @@ function priceCart(items, productsById) {
       priceEGP: opt.priceEGP,
       inStock: p.inStock,
     };
-    if (!p.inStock) return { ...it, ...info, available: false, reason: 'OUT_OF_STOCK' };
+    if (!p.inStock) {
+      lines.push({ ...it, ...info, available: false, reason: 'OUT_OF_STOCK' });
+      continue;
+    }
     const lineTotal = opt.priceEGP * it.qty;
     total += lineTotal;
-    return { ...it, ...info, available: true, lineTotal };
-  });
-  return { items: lines, total, allAvailable: lines.every((i) => i.available) };
+    lines.push({ ...it, ...info, available: true, lineTotal });
+  }
+  return { items: lines, total, allAvailable: lines.every((i) => i.available), missing };
 }
 
 module.exports = { resolveOption, priceCart, normSize };

@@ -13,7 +13,7 @@ import { ArrowIcon } from '../components/ui/Icons';
 export default function Cart() {
   const { t, lang } = useLang();
   useDocumentTitle(`${t('cart.title')} — Eternal`);
-  const { items, setQty, remove, clear, syncPrices } = useCart();
+  const { items, setQty, remove, removeMany, clear, syncPrices } = useCart();
 
   const [check, setCheck] = useState(null); // latest server answer
   const [status, setStatus] = useState('loading'); // loading | ready | error
@@ -35,10 +35,14 @@ export default function Cart() {
         changes.push({ name: lang === 'ar' ? r.nameAr : r.nameEn, from: line.price, to: r.priceEGP });
       }
     });
+    // A product that left the shop since it was added: forget the line instead of showing a row
+    // nobody can buy, and say so once.
+    const gone = res.missing || [];
+    if (gone.length) removeMany(gone.map((m) => lineKey(m)));
     syncPrices(fresh);
     setCheck(res);
-    return { res, changes };
-  }, [lang, syncPrices]);
+    return { res, changes, gone: gone.length };
+  }, [lang, syncPrices, removeMany]);
 
   const idsKey = items.map(lineKey).join('|');
   useEffect(() => {
@@ -46,7 +50,7 @@ export default function Cart() {
     const ac = new AbortController();
     setStatus((s) => (check ? s : 'loading'));
     runCheck(ac.signal)
-      .then(({ changes }) => { setStatus('ready'); setNotice(changes.length ? { changes } : null); })
+      .then(({ changes, gone }) => { setStatus('ready'); if (changes.length || gone) setNotice({ changes, gone }); })
       .catch((e) => { if (e.name !== 'AbortError') setStatus('error'); });
     return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,7 +59,7 @@ export default function Cart() {
   const retry = () => {
     setStatus('loading');
     runCheck()
-      .then(({ changes }) => { setStatus('ready'); setNotice(changes.length ? { changes } : null); })
+      .then(({ changes, gone }) => { setStatus('ready'); if (changes.length || gone) setNotice({ changes, gone }); })
       .catch(() => setStatus('error'));
   };
 
@@ -82,10 +86,15 @@ export default function Cart() {
 
       {notice && (
         <div role="alert" className="mb-5 border border-olive-deep bg-beige/60 p-4">
-          <p className="font-semibold">{t('cart.pricesUpdated')}</p>
-          <ul className="mt-1 list-disc ps-5">
-            {notice.changes.map((c) => <li key={c.name}>{t('cart.priceChanged', { name: c.name, from: c.from, to: c.to })}</li>)}
-          </ul>
+          {notice.gone > 0 && <p className="font-semibold">{t('cart.removedGone')}</p>}
+          {notice.changes.length > 0 && (
+            <>
+              <p className="font-semibold">{t('cart.pricesUpdated')}</p>
+              <ul className="mt-1 list-disc ps-5">
+                {notice.changes.map((c) => <li key={c.name}>{t('cart.priceChanged', { name: c.name, from: c.from, to: c.to })}</li>)}
+              </ul>
+            </>
+          )}
         </div>
       )}
 

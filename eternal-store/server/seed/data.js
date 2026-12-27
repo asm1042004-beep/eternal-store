@@ -118,7 +118,9 @@ function buildProducts() {
       isFeatured: true, isBestSeller: true,
     },
 
-    // ---- 4 and 5. The two AMRITA blends, each its own product ----
+    // ---- 4. AMRITA: one blend, one product ----
+    // The shop used to list AMRITA twice (a second "soft and shiny" record with the same 125 ml size, price,
+    // 11-oil formula and category). There is one AMRITA bottle, so the catalogue carries one product.
     {
       cat: 'hair-care', image: 'hair-bottle.svg', slug: 'amrita-hair-growth',
       nameAr: 'AMRITA زيت الشعر الطبيعي', nameEn: 'AMRITA — Natural Hair Oil',
@@ -132,19 +134,6 @@ function buildProducts() {
       howToUseAr: 'ضعي كمية مناسبة على فروة الرأس والشعر ودلّكي بلطف.', howToUseEn: 'Apply a suitable amount to scalp and hair and massage gently.',
       options: [{ size: '125ml', priceEGP: 199 }],
       isFeatured: true, isBestSeller: true,
-    },
-    {
-      cat: 'hair-care', image: 'hair-bottle.svg', slug: 'amrita-soft-shiny',
-      nameAr: 'AMRITA للشعر الناعم واللامع', nameEn: 'AMRITA — Soft & Shiny Hair',
-      mainIngredientAr: '١١ زيتاً طبيعياً وفيتامينات', mainIngredientEn: '11 natural oils and vitamins',
-      ingredientsAr: '١١ نوعاً من الزيوت الطبيعية، فيتامينات', ingredientsEn: '11 natural oils, vitamins',
-      descriptionAr:
-        'تركيبة طبيعية مميزة تجمع بين 11 نوعاً من الزيوت الطبيعية المعروفة بفاعليتها في تنعيم الشعر وترطيبه والعناية به، والمساعدة على التخلص من الهيشان والجفاف وتحسين ملمس الشعر ولمعانه، ومدعمة بالفيتامينات لتمنح الشعر تغذية وعناية متكاملة، وتساعد على الحصول على شعر أكثر ناعمة وانسيابية ولمعاناً.',
-      descriptionEn:
-        'A distinctive natural blend of 11 botanical oils known for softening, moisturizing and caring for hair, helping to calm frizz and dryness and improve the hair\'s texture and shine, supported by vitamins for complete nourishment and care, for hair that looks softer, smoother and glossier.',
-      benefitsAr: [], benefitsEn: [],
-      howToUseAr: 'ضعي كمية قليلة على أطراف الشعر وطوله ومشّطيه بلطف.', howToUseEn: 'Work a small amount through lengths and ends, then comb gently.',
-      options: [{ size: '125ml', priceEGP: 199 }],
     },
   ];
 
