@@ -14,7 +14,7 @@ function ScrollToTop() {
 
 export default function Layout() {
   return (
-    <div className="flex h-screen min-h-0 flex-col overflow-hidden" style={{ height: '100dvh' }}>
+    <div className="fixed inset-x-0 top-0 flex h-screen min-h-0 flex-col overflow-hidden" style={{ height: '100dvh' }}>
       <ScrollToTop />
       <Header />
       <div id="storefront-scroll" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
