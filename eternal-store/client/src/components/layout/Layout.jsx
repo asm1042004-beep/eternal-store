@@ -5,19 +5,24 @@ import Footer from './Footer';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    const scrollArea = document.getElementById('storefront-scroll');
+    if (scrollArea) scrollArea.scrollTop = 0;
+  }, [pathname]);
   return null;
 }
 
 export default function Layout() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex h-screen min-h-0 flex-col overflow-hidden" style={{ height: '100dvh' }}>
       <ScrollToTop />
       <Header />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8">
-        <Outlet />
-      </main>
-      <Footer />
+      <div id="storefront-scroll" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8">
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
     </div>
   );
 }
