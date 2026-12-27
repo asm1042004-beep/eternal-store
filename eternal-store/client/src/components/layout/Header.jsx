@@ -22,9 +22,7 @@ export default function Header() {
     `block py-2 font-semibold ${isActive ? 'text-olive-deep border-b-2 border-olive-deep' : 'text-ink/80 hover:text-olive-deep'}`;
 
   return (
-    // Not sticky on purpose: a pinned bar sits over the page while you scroll, and on the cart that
-    // meant covering a line item and its quantity stepper. The header scrolls away with the page.
-    <header className="relative z-20 border-b border-gold/70 bg-cream">
+    <header className="sticky top-0 z-40 border-b border-gold/70 bg-cream">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 md:gap-4 md:py-3">
         <Link to="/" aria-label="Eternal" className="min-w-0 shrink text-olive-deep">
           <Wordmark className="text-lg sm:text-xl md:text-2xl" />
