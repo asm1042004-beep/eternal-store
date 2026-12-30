@@ -3,7 +3,6 @@ export default {
   langToggle: 'عربي',
   tagline: 'An Egyptian attar house',
   hero: {
-    eyebrow: 'An Egyptian attar house · Cairo',
     title: 'Natural oils, from our attar house to your home',
     body: 'Every bottle carries its name, its main ingredient and its size, plainly written. Choose what suits you and send your order on WhatsApp.',
     shop: 'Shop products',
@@ -176,7 +175,7 @@ export default {
   currency: 'EGP',
   about: {
     title: 'About Eternal',
-    lead: 'Eternal is an independent Egyptian attar house. We sell natural oils, creams and blends for hair, skin and body care.',
+    lead: 'Eternal is an Egyptian attar house · Cairo. We sell natural oils, creams and blends for hair, skin and body care.',
     s1t: 'What is written is what is inside',
     s1: 'Every product carries a small label with three things: the product name, its main ingredient and its size. When something is not written yet, we say so instead of guessing.',
     s2t: 'Plain, honest descriptions',
