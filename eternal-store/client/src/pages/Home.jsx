@@ -24,35 +24,50 @@ export default function Home() {
   const featured = products.filter((p) => p.isFeatured);
   const best = products.filter((p) => p.isBestSeller);
 
+  // The hero carries one real product card. Chosen by looking at every featured photo at 300 px
+  // wide: only the body scrub's printed label still reads at that size (the argan and rosemary
+  // bottle labels and the camel milk cream turn to mush). AMRITA is excluded by name.
+  const HERO_SLUG = 'natural-powder-body-scrub';
+  const heroProduct = products.find((p) => p.slug === HERO_SLUG)
+    || featured.find((p) => p.slug !== 'amrita-hair-growth');
+
   return (
     <div className="space-y-16">
-      {/* Hero: the brand statement, set in the display face. No borrowed artwork. */}
-      <section aria-labelledby="hero-title" className="border-y border-gold/40 py-12 text-center md:py-16">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-olive">{t('hero.eyebrow')}</p>
-        <h1
-          id="hero-title"
-          className={`mx-auto mt-4 max-w-2xl ${lang === 'ar' ? 'font-display text-5xl leading-[1.5] md:text-6xl' : 'text-4xl font-bold leading-tight md:text-5xl'} text-olive-deep`}
-        >
-          {t('hero.title')}
-        </h1>
-        <div className="mx-auto mt-6 h-px w-24 bg-gold" aria-hidden="true" />
-        <p className="mx-auto mt-6 max-w-lg text-lg text-ink/90">{t('hero.body')}</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link to="/shop" className="btn-primary">{t('hero.shop')} <ArrowIcon /></Link>
-          {number && (
-            <a href={waLink(number, t('contact.waMsg'))} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-              <WhatsAppIcon /> {t('hero.ask')}
-            </a>
+      {/* Hero: the brand statement beside one real product, so the first screen says "store". */}
+      <section aria-labelledby="hero-title" className="border-b border-gold/40 py-10 md:py-14">
+        <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,360px)] md:gap-12">
+          <div className="text-center md:text-start">
+            <h1
+              id="hero-title"
+              className={`mx-auto max-w-2xl ${lang === 'ar' ? 'font-display text-5xl leading-[1.5] md:text-6xl' : 'text-4xl font-bold leading-tight md:text-5xl'} text-olive-deep md:mx-0`}
+            >
+              {t('hero.title')}
+            </h1>
+            <div className="mx-auto mt-6 h-px w-24 bg-gold md:mx-0" aria-hidden="true" />
+            <p className="mx-auto mt-6 max-w-lg text-lg text-ink/90 md:mx-0">{t('hero.body')}</p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
+              <Link to="/shop" className="btn-primary">{t('hero.shop')} <ArrowIcon /></Link>
+              {number && (
+                <a href={waLink(number, t('contact.waMsg'))} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+                  <WhatsAppIcon /> {t('hero.ask')}
+                </a>
+              )}
+            </div>
+            <ul className="mx-auto mt-8 grid max-w-3xl gap-2 text-sm text-ink/85 sm:grid-cols-3 md:mx-0 md:mt-10">
+              {['hero.trust1', 'hero.trust2', 'hero.trust3'].map((k) => (
+                <li key={k} className="flex items-center justify-center gap-2 md:justify-start">
+                  <span className="h-1.5 w-1.5 shrink-0 bg-gold" aria-hidden="true" />
+                  {t(k)}
+                </li>
+              ))}
+            </ul>
+          </div>
+          {heroProduct && (
+            <div className="mx-auto w-full max-w-[340px] md:mx-0 md:max-w-none">
+              <ProductCard product={heroProduct} eager />
+            </div>
           )}
         </div>
-        <ul className="mx-auto mt-10 grid max-w-3xl gap-3 border-t border-gold/40 pt-6 text-sm text-ink/85 sm:grid-cols-3">
-          {['hero.trust1', 'hero.trust2', 'hero.trust3'].map((k) => (
-            <li key={k} className="flex items-center justify-center gap-2">
-              <span className="h-1.5 w-1.5 shrink-0 bg-gold" aria-hidden="true" />
-              {t(k)}
-            </li>
-          ))}
-        </ul>
       </section>
 
       {/* Category shelves */}
